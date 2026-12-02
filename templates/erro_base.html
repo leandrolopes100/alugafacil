@@ -1,0 +1,139 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}{% endblock %} · Aluga Fácil</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
+  <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/favicon-180.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&text=AlugF%C3%A1cil%20&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --marinho: #1a1a2e;
+      --azul: #0d6efd;
+      --azul-escuro: #0b5ed7;
+      --azul-anel: rgba(13, 110, 253, .2);
+      --fundo: #f8f9fa;
+      --borda: #dee2e6;
+      --texto: #212529;
+      --texto-suave: #6c757d;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--texto);
+      background: var(--fundo);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tela {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px 24px;
+    }
+
+    .caixa { width: 100%; max-width: 420px; }
+
+    .marca { display: inline-block; margin-bottom: 20px; text-decoration: none; }
+    .marca-nome {
+      font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: .01em;
+      color: var(--marinho);
+    }
+    .marca-nome .marca-destaque { color: var(--azul); }
+    .marca-subtitulo { margin-top: 6px; font-size: 13px; color: var(--texto-suave); }
+
+    .cartao {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+      border-top: 3px solid var(--marinho);
+      padding: 28px 28px 24px;
+    }
+
+    .codigo { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--texto-suave); margin-bottom: 6px; }
+    .titulo { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .descricao { color: #495057; margin-bottom: 22px; }
+
+    .situacao {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #fff8e1;
+      border: 1px solid #f3dfa2;
+      color: #6b4f08;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .situacao::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #d4a106; }
+
+    .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+    .botao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .botao:focus-visible { outline: 3px solid var(--azul-anel); outline-offset: 2px; }
+    .botao-primario { background: var(--azul); color: #fff; border: 1px solid var(--azul); }
+    .botao-primario:hover { background: var(--azul-escuro); border-color: var(--azul-escuro); }
+    .botao-secundario { background: #fff; color: var(--texto); border: 1px solid var(--borda); }
+    .botao-secundario:hover { background: #f1f3f5; }
+
+    .assinatura-lopsystem { display: flex; align-items: center; justify-content: center; gap: .55rem; margin-top: 28px; font-size: 12px; color: #8a919b; text-decoration: none; transition: color .15s ease; }
+    .assinatura-lopsystem img { height: 20px; width: auto; display: block; opacity: .85; transition: opacity .15s ease; }
+    .assinatura-lopsystem:hover, .assinatura-lopsystem:focus-visible { color: var(--texto-suave); }
+    .assinatura-lopsystem:hover img, .assinatura-lopsystem:focus-visible img { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<main class="tela">
+  <div class="caixa">
+    <a href="/" class="marca">
+      <div class="marca-nome">Aluga <span class="marca-destaque">Fácil</span></div>
+      <div class="marca-subtitulo">Sistema de Gestão</div>
+    </a>
+
+    <div class="cartao">
+      <p class="codigo">{% block codigo %}{% endblock %}</p>
+      <h1 class="titulo">{% block titulo_cartao %}{% endblock %}</h1>
+      <p class="descricao">{% block descricao %}{% endblock %}</p>
+      {% block extra %}{% endblock %}
+      <div class="acoes">{% block acoes %}{% endblock %}</div>
+    </div>
+
+    <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="assinatura-lopsystem">
+      Desenvolvido por
+      <img src="{% static 'img/lopsystem.svg' %}" alt="LopSystem" width="122" height="20">
+    </a>
+  </div>
+</main>
+
+</body>
+</html>

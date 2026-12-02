@@ -26,6 +26,10 @@
     body { background: linear-gradient(135deg, #f0f2f5 0%, #e9ecef 100%); min-height: 100vh; }
     .qr-pix svg { width: 100%; max-width: 240px; height: auto; }
     .codigo-pix { font-size: 12px; word-break: break-all; resize: none; }
+    .assinatura-lopsystem { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 24px 0 8px; font-size: 11.5px; color: #8a919b; text-decoration: none; transition: color .15s ease; }
+    .assinatura-lopsystem img { height: 18px; width: auto; display: block; opacity: .8; transition: opacity .15s ease; }
+    .assinatura-lopsystem:hover, .assinatura-lopsystem:focus-visible { color: #6c757d; }
+    .assinatura-lopsystem:hover img, .assinatura-lopsystem:focus-visible img { opacity: 1; }
   </style>
 </head>
 <body class="d-flex align-items-start justify-content-center p-3 py-4">
@@ -129,6 +133,10 @@
   </div>
   {% endif %}
 
+  <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="assinatura-lopsystem">
+    Desenvolvido por
+    <img src="{% static 'img/lopsystem.svg' %}" alt="LopSystem" width="110" height="18">
+  </a>
 </div>
 
 {% if pix %}

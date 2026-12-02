@@ -234,16 +234,21 @@
       font-weight: 500;
       color: rgba(255,255,255,.5);
     }
-    .marca-site {
-      display: inline-block;
-      margin-top: .2rem;
-      font-size: .68rem;
-      letter-spacing: .02em;
+    .assinatura-lopsystem {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin: 10px 10px 0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,.08);
+      font-size: .66rem;
       color: rgba(255,255,255,.32);
       text-decoration: none;
       transition: color .15s ease;
     }
-    .marca-site:hover, .marca-site:focus { color: rgba(255,255,255,.6); }
+    .assinatura-lopsystem img { height: 16px; width: auto; display: block; opacity: .55; transition: opacity .15s ease; }
+    .assinatura-lopsystem:hover, .assinatura-lopsystem:focus-visible { color: rgba(255,255,255,.6); }
+    .assinatura-lopsystem:hover img, .assinatura-lopsystem:focus-visible img { opacity: 1; }
 
     .sidebar-nav { padding: .5rem .5rem 1rem; flex: 1; }
 
@@ -720,7 +725,6 @@
   <div class="sidebar-brand">
     <a href="{% url 'core:dashboard' %}" class="marca-sistema">Aluga <span class="marca-destaque">Fácil</span></a>
     <span class="marca-subtitulo">Sistema de Gestão</span>
-    <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="marca-site">www.lopsystem.com.br</a>
   </div>
 
   <nav class="sidebar-nav">
@@ -892,7 +896,10 @@
         </button>
       </form>
     </div>
-
+    <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="assinatura-lopsystem">
+      Desenvolvido por
+      <img src="{% static 'img/lopsystem-negativo.svg' %}" alt="LopSystem" width="98" height="16">
+    </a>
   </div>
 </aside>
 
