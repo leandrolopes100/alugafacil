@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.customers.models import CNHCliente, Cliente
-from apps.fleet.models import CategoriaVeiculo, GrupoVeiculo, Veiculo
+from apps.fleet.models import CategoriaVeiculo, DocumentoVeiculo, GrupoVeiculo, Veiculo
 from apps.financeiro.models import ConfiguracaoLocadora, DespesaOperacional
 
 from .models import Contrato, ParcelaContrato, PagamentoContrato, Reserva, gerar_parcelas
@@ -387,6 +387,31 @@ class ChecklistCheckoutTests(ContratosTestBase):
         )
 
         self.assertEqual(self._falhas(contrato), [])
+
+    def test_documentos_sem_validade_viram_aviso_sem_quebrar(self):
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='seguro')
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='crlv')
+        contrato = self.criar_contrato(caucao_valor=Decimal('0.00'))
+
+        avisos = self._avisos(contrato)
+
+        self.assertIn('Seguro cadastrado sem data de validade — verifique a documentação do veículo', avisos)
+        self.assertIn('CRLV cadastrado sem data de validade — verifique a documentação do veículo', avisos)
+
+    def test_usa_o_documento_de_validade_mais_recente(self):
+        hoje = timezone.localdate()
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='seguro', data_validade=hoje - timedelta(days=30))
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='seguro', data_validade=hoje + timedelta(days=335))
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='seguro')
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='crlv', data_validade=hoje - timedelta(days=5))
+        DocumentoVeiculo.objects.create(veiculo=self.veiculo, tipo='crlv', data_validade=hoje + timedelta(days=360))
+        contrato = self.criar_contrato(caucao_valor=Decimal('0.00'))
+
+        mensagens = [msg for _, msg in _checklist_saida(contrato)]
+
+        self.assertIn(f'Seguro em dia até {(hoje + timedelta(days=335)).strftime("%d/%m/%Y")}', mensagens)
+        self.assertIn(f'CRLV em dia até {(hoje + timedelta(days=360)).strftime("%d/%m/%Y")}', mensagens)
+        self.assertFalse(any('vencido' in m for m in mensagens))
 
 
 class ContratoEncerrarCaucaoTests(ContratosTestBase):

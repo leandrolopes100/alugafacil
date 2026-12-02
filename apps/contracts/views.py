@@ -26,6 +26,14 @@ def _brl(v):
     return 'R$ ' + f'{float(v or 0):,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
 
 
+def _documento_mais_recente(docs, tipo):
+    do_tipo = [d for d in docs if d.tipo == tipo]
+    com_validade = [d for d in do_tipo if d.data_validade]
+    if com_validade:
+        return max(com_validade, key=lambda d: d.data_validade)
+    return do_tipo[0] if do_tipo else None
+
+
 def _checklist_saida(contrato):
     """Retorna lista de (ok: bool|None, mensagem: str) com o checklist de saída
     do veículo — usado tanto no check-out normal quanto na criação retroativa."""
@@ -49,22 +57,26 @@ def _checklist_saida(contrato):
 
     # 3. CRLV do veículo (usa prefetch cache — sem query adicional)
     docs = list(contrato.veiculo.documentos.all())
-    crlv = next((d for d in docs if d.tipo == 'crlv'), None)
-    if crlv and crlv.vencido:
-        itens.append((False, f'CRLV vencido em {crlv.data_validade.strftime("%d/%m/%Y")}'))
-    elif crlv:
-        itens.append((True, f'CRLV em dia até {crlv.data_validade.strftime("%d/%m/%Y")}'))
-    else:
+    crlv = _documento_mais_recente(docs, 'crlv')
+    if not crlv:
         itens.append((None, 'CRLV não cadastrado — verifique a documentação do veículo'))
+    elif not crlv.data_validade:
+        itens.append((None, 'CRLV cadastrado sem data de validade — verifique a documentação do veículo'))
+    elif crlv.vencido:
+        itens.append((False, f'CRLV vencido em {crlv.data_validade.strftime("%d/%m/%Y")}'))
+    else:
+        itens.append((True, f'CRLV em dia até {crlv.data_validade.strftime("%d/%m/%Y")}'))
 
     # 4. Seguro do veículo (alerta, não bloqueia — documentação opcional)
-    seguro = next((d for d in docs if d.tipo == 'seguro'), None)
-    if seguro and seguro.vencido:
-        itens.append((None, f'Seguro vencido em {seguro.data_validade.strftime("%d/%m/%Y")} — regularize assim que possível'))
-    elif seguro:
-        itens.append((True, f'Seguro em dia até {seguro.data_validade.strftime("%d/%m/%Y")}'))
-    else:
+    seguro = _documento_mais_recente(docs, 'seguro')
+    if not seguro:
         itens.append((None, 'Seguro não cadastrado — verifique a documentação do veículo'))
+    elif not seguro.data_validade:
+        itens.append((None, 'Seguro cadastrado sem data de validade — verifique a documentação do veículo'))
+    elif seguro.vencido:
+        itens.append((None, f'Seguro vencido em {seguro.data_validade.strftime("%d/%m/%Y")} — regularize assim que possível'))
+    else:
+        itens.append((True, f'Seguro em dia até {seguro.data_validade.strftime("%d/%m/%Y")}'))
 
     # 5. Caução
     if contrato.caucao_valor > 0:
