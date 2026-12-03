@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Busca — {{ q }}{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item active">Busca</li>
@@ -85,8 +86,8 @@
             {% for c in clientes %}
             <tr>
               <td class="fw-semibold small">{{ c.nome_exibicao }}</td>
-              <td class="small text-mono text-muted">{{ c.documento|default:"—" }}</td>
-              <td class="small text-muted">{{ c.celular|default:c.telefone|default:"—" }}</td>
+              <td class="small text-mono text-muted">{{ c.documento|documento|default:"—" }}</td>
+              <td class="small text-muted">{{ c.celular|default:c.telefone|telefone|default:"—" }}</td>
               <td>
                 <span class="badge badge-status {% if c.situacao == 'ativo' %}bg-success{% else %}bg-secondary{% endif %}">
                   {{ c.get_situacao_display }}

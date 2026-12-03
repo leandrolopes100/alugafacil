@@ -47,7 +47,7 @@
 
 <div class="card">
   <div class="table-responsive">
-    <table class="table table-hover">
+    <table class="tabela-cartoes table table-hover">
       <thead>
         <tr>
           <th>Número</th>
@@ -62,24 +62,24 @@
       <tbody>
         {% for contrato in contratos %}
         <tr {% if contrato.em_atraso %}style="background:#fdf6e0"{% endif %}>
-          <td>
+          <td class="cartao-titulo">
             <a href="{% url 'contratos:detalhe' contrato.pk %}" class="table-link text-mono">{{ contrato.numero }}</a>
           </td>
-          <td style="font-weight:500">{{ contrato.cliente.nome_exibicao }}</td>
-          <td>
+          <td data-rotulo="Cliente" style="font-weight:500">{{ contrato.cliente.nome_exibicao }}</td>
+          <td data-rotulo="Veículo">
             <span class="text-mono" style="font-size:12px; font-weight:700; background:#f8fafc; border:1px solid #e2e8f0; padding:2px 7px; border-radius:5px">{{ contrato.veiculo.placa }}</span>
             <span style="color:#64748b; font-size:12.5px; margin-left:5px">{{ contrato.veiculo.modelo }}</span>
           </td>
-          <td style="color:#64748b; font-size:13px">
+          <td data-rotulo="Saída" style="color:#64748b; font-size:13px">
             {% if contrato.data_saida %}{{ contrato.data_saida|date:"d/m/Y H:i" }}{% else %}<span style="color:#cbd5e1">—</span>{% endif %}
           </td>
-          <td style="font-size:13px; {% if contrato.em_atraso %}color:#b3261e; font-weight:600{% else %}color:#64748b{% endif %}">
+          <td data-rotulo="Dev. prevista" style="font-size:13px; {% if contrato.em_atraso %}color:#b3261e; font-weight:600{% else %}color:#64748b{% endif %}">
             {{ contrato.data_devolucao_prevista|date:"d/m/Y H:i" }}
             {% if contrato.em_atraso %}
             <span style="font-size:10.5px; background:#fceceb; color:#b3261e; border:1px solid #d9a19d; border-radius:4px; padding:1px 5px; margin-left:4px; font-weight:700">ATRASO</span>
             {% endif %}
           </td>
-          <td>
+          <td data-rotulo="Situação">
             <span class="status-badge
               {% if contrato.situacao == 'ativo' %}status-primary
               {% elif contrato.situacao == 'encerrado' %}status-success
@@ -89,7 +89,7 @@
               {{ contrato.get_situacao_display }}
             </span>
           </td>
-          <td style="text-align:right">
+          <td class="cartao-ocultar" style="text-align:right">
             <a href="{% url 'contratos:detalhe' contrato.pk %}" class="btn btn-outline-secondary btn-sm">
               <i class="bi bi-eye"></i>
             </a>

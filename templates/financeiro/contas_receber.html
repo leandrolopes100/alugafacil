@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Contas a Receber{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:index' %}" class="text-decoration-none text-secondary">Financeiro</a></li>
@@ -29,27 +30,27 @@
   <div class="row g-0">
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:var(--info)">
-      <div class="kpi-value">R$ {{ kpi_faturado|floatformat:2 }}</div>
+      <div class="kpi-value">{{ kpi_faturado|brl }}</div>
       <div class="kpi-label"><i class="bi bi-receipt"></i> Total faturado</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:var(--success)">
-      <div class="kpi-value">R$ {{ kpi_recebido|floatformat:2 }}</div>
+      <div class="kpi-value">{{ kpi_recebido|brl }}</div>
       <div class="kpi-label"><i class="bi bi-check-circle-fill"></i> Recebido</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:var(--warning)">
-      <div class="kpi-value">R$ {{ kpi_em_aberto|floatformat:2 }}</div>
+      <div class="kpi-value">{{ kpi_em_aberto|brl }}</div>
       <div class="kpi-label"><i class="bi bi-clock-fill"></i> Em aberto</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:var(--danger)">
-      <div class="kpi-value">R$ {{ kpi_vencido_atualizado|floatformat:2 }}</div>
-      <div class="kpi-label"><i class="bi bi-exclamation-triangle-fill"></i> Vencido</div>
-      <div class="kpi-sub">parcelas atrasadas de {{ qtd_contas_em_atraso }} contrato{{ qtd_contas_em_atraso|pluralize:"s" }} · com multa/juros{% if kpi_vencido_atualizado != kpi_vencido %} (sem: R$ {{ kpi_vencido|floatformat:2 }}){% endif %}</div>
+      <div class="kpi-value">{{ kpi_vencido_atualizado|brl }}</div>
+      <div class="kpi-label"><i class="bi bi-exclamation-triangle-fill"></i> Vencido com multa e juros</div>
+      <div class="kpi-sub">original {{ kpi_vencido|brl }} · {{ qtd_contas_em_atraso }} contrato{{ qtd_contas_em_atraso|pluralize:"s" }}</div>
     </div>
   </div>
   </div>
@@ -58,10 +59,10 @@
 <!-- Filtros -->
 <form method="get" class="mb-4">
   <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center">
-    {{ form.busca }}
-    {{ form.situacao }}
+    <div style="flex:1 1 240px; max-width:340px">{{ form.busca }}</div>
+    <div style="flex:0 0 190px">{{ form.situacao }}</div>
     <div style="display:flex; gap:4px; align-items:center">
-      <span style="font-size:12px; color:#94a3b8; padding:0 4px">Fim do contrato</span>
+      <span style="font-size:12px; color:#94a3b8; padding:0 4px; white-space:nowrap">Fim do contrato</span>
       {{ form.vencimento_de }}
       <span style="font-size:12px; color:#94a3b8; padding:0 4px">até</span>
       {{ form.vencimento_ate }}
@@ -77,15 +78,13 @@
       <thead>
         <tr>
           <th>Contrato</th>
-          <th>Cliente</th>
+          <th style="min-width:170px">Cliente</th>
           <th>Veículo</th>
           <th>Fim do contrato</th>
           <th>Parcelas atrasadas</th>
-          <th class="text-end">Total</th>
-          <th class="text-end">Pago</th>
+          <th class="text-end">Total / pago</th>
           <th class="text-end">Saldo</th>
           <th>Situação</th>
-          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -120,19 +119,19 @@
               <span style="font-size:12.5px; color:var(--danger); font-weight:600">
                 {{ conta.qtd_parcelas_atrasadas }} parcela{{ conta.qtd_parcelas_atrasadas|pluralize }}
               </span>
-              <span class="d-block" style="font-size:11.5px; color:#64748b">R$ {{ conta.valor_parcelas_atrasadas|floatformat:2 }}</span>
+              <span class="d-block" style="font-size:11.5px; color:#64748b">{{ conta.valor_parcelas_atrasadas|brl }}</span>
             </a>
             {% else %}
             <span style="color:#cbd5e1">—</span>
             {% endif %}
           </td>
-          <td class="text-end" style="font-size:13px; color:#0f172a">R$ {{ conta.valor_total|floatformat:2 }}</td>
-          <td class="text-end" style="font-size:13px; color:var(--success); font-weight:600">
-            {% if conta.valor_pago %}R$ {{ conta.valor_pago|floatformat:2 }}{% else %}<span style="color:#cbd5e1">—</span>{% endif %}
+          <td class="text-end" style="font-size:13px; color:#0f172a">
+            {{ conta.valor_total|brl }}
+            <div style="font-size:11.5px; color:var(--success); font-weight:600">{% if conta.valor_pago %}pago {{ conta.valor_pago|brl }}{% else %}<span style="color:#94a3b8; font-weight:400">nada pago</span>{% endif %}</div>
           </td>
           <td class="text-end" style="font-size:13.5px; font-weight:700; {% if conta.valor_saldo > 0 %}color:var(--danger){% else %}color:var(--success){% endif %}">
-            R$ {{ conta.valor_saldo|floatformat:2 }}
-            {% if conta.encargos_atraso %}<div style="font-size:11px; font-weight:600">atualizado R$ {{ conta.valor_atualizado|floatformat:2 }}</div>{% endif %}
+            {% if conta.valor_saldo < 0 %}R$ 0,00<div style="font-size:11px; font-weight:600; color:#6b4f08">crédito {{ conta.valor_saldo|absoluto|brl }}</div>{% else %}{{ conta.valor_saldo|brl }}{% endif %}
+            {% if conta.encargos_atraso %}<div style="font-size:11px; font-weight:600">atualizado {{ conta.valor_atualizado|brl }}</div>{% endif %}
           </td>
           <td>
             {% if conta.vencida %}
@@ -141,6 +140,8 @@
               <span class="status-badge status-danger">Em atraso</span>
             {% elif conta.situacao == 'pago_parcial' %}
               <span class="status-badge status-primary">Pago Parcialmente</span>
+            {% elif conta.situacao == 'pago' and conta.valor_saldo < 0 %}
+              <span class="status-badge status-warning" title="O cliente pagou mais do que o valor do contrato. Verifique pagamentos duplicados ou devolva a diferença.">Crédito do cliente</span>
             {% elif conta.situacao == 'pago' %}
               <span class="status-badge status-success">Pago</span>
             {% elif conta.situacao == 'cancelado' %}
@@ -149,15 +150,10 @@
               <span class="status-badge status-warning">Pendente</span>
             {% endif %}
           </td>
-          <td class="text-end">
-            <a href="{% url 'financeiro:conta-receber-detalhe' conta.pk %}" class="btn btn-outline-primary btn-sm" title="Ver conta">
-              <i class="bi bi-eye"></i>
-            </a>
-          </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="10">
+          <td colspan="8">
             <div class="empty-state">
               <div class="empty-state-icon"><i class="bi bi-receipt"></i></div>
               <div class="empty-state-title">Nenhuma conta encontrada</div>

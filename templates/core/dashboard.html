@@ -183,7 +183,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <div class="empty-state">
+      <div class="empty-state empty-state-curto">
         <div class="empty-state-icon"><i class="bi bi-check2-circle" style="color:var(--success); opacity:.5"></i></div>
         <div class="empty-state-title">Nenhuma devolução prevista</div>
         <div class="empty-state-text">Não há devoluções agendadas para hoje.</div>
@@ -225,7 +225,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <div class="empty-state">
+      <div class="empty-state empty-state-curto">
         <div class="empty-state-icon"><i class="bi bi-emoji-smile" style="color:var(--success); opacity:.4"></i></div>
         <div class="empty-state-title">Tudo em dia</div>
         <div class="empty-state-text">Nenhum contrato em atraso.</div>
@@ -247,7 +247,7 @@
     </a>
   </div>
   <div class="table-responsive">
-    <table class="table table-hover">
+    <table class="tabela-cartoes table table-hover">
       <thead>
         <tr>
           <th>Número</th>
@@ -261,27 +261,27 @@
       <tbody>
         {% for c in ultimos_contratos %}
         <tr>
-          <td>
+          <td class="cartao-titulo">
             <a href="{% url 'contratos:detalhe' c.pk %}" class="table-link text-mono">{{ c.numero }}</a>
           </td>
-          <td style="font-weight:500">{{ c.cliente.nome_exibicao }}</td>
-          <td>
+          <td data-rotulo="Cliente" style="font-weight:500">{{ c.cliente.nome_exibicao }}</td>
+          <td data-rotulo="Veículo">
             <span class="text-mono"
                   style="font-size:12px; font-weight:700; background:#f8fafc; border:1px solid var(--border); padding:2px 7px; border-radius:5px">
               {{ c.veiculo.placa }}
             </span>
             <span style="color:#64748b; margin-left:6px">{{ c.veiculo.modelo }}</span>
           </td>
-          <td style="color:#64748b">
+          <td data-rotulo="Saída" style="color:#64748b">
             {% if c.data_saida %}{{ c.data_saida|date:"d/m/Y" }}{% else %}<span style="color:#cbd5e1">—</span>{% endif %}
           </td>
-          <td style="color:{% if c.em_atraso %}var(--danger){% else %}#64748b{% endif %}; font-weight:{% if c.em_atraso %}600{% else %}400{% endif %}">
+          <td data-rotulo="Devolução" style="color:{% if c.em_atraso %}var(--danger){% else %}#64748b{% endif %}; font-weight:{% if c.em_atraso %}600{% else %}400{% endif %}">
             {{ c.data_devolucao_prevista|date:"d/m/Y" }}
             {% if c.em_atraso %}
             <span style="font-size:11px; background:var(--danger-bg); color:var(--danger); border-radius:4px; padding:1px 5px; margin-left:4px">atraso</span>
             {% endif %}
           </td>
-          <td>
+          <td data-rotulo="Situação">
             <span class="status-badge
               {% if c.situacao == 'ativo' %}status-primary
               {% elif c.situacao == 'encerrado' %}status-success

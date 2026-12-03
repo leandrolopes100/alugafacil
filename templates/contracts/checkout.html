@@ -53,7 +53,7 @@
               {% if form.km_saida.errors %}
               <div class="field-err-msg"><i class="bi bi-exclamation-circle-fill"></i>{{ form.km_saida.errors.0 }}</div>
               {% endif %}
-              <div class="form-text">Odômetro atual: <strong>{{ contrato.veiculo.km_atual|floatformat:0 }} km</strong></div>
+              <div class="form-text">Odômetro atual: <strong>{{ contrato.veiculo.km_atual|km }}</strong></div>
             </div>
             <div class="col-md-6 {% if form.combustivel_saida.errors %}field-has-error{% endif %}">
               <label class="form-label fw-semibold small">Combustível *</label>
@@ -123,9 +123,14 @@
         </div>
       </div>
 
+      {% if bloqueio_fora_do_form %}
+      <p class="small text-danger text-end mb-2" id="aviso-bloqueio-checkout">
+        <i class="bi bi-lock-fill me-1"></i>Resolva os bloqueios em vermelho ao lado para liberar o check-out.
+      </p>
+      {% endif %}
       <div class="d-flex gap-2 justify-content-end">
         <a href="{% url 'contratos:detalhe' contrato.pk %}" class="btn btn-outline-secondary">Cancelar</a>
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary"{% if bloqueio_fora_do_form %} disabled aria-describedby="aviso-bloqueio-checkout"{% endif %}>
           <i class="bi bi-box-arrow-right me-1"></i>Confirmar Check-out
         </button>
       </div>

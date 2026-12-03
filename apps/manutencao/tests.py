@@ -10,7 +10,7 @@ from apps.contracts.models import Contrato
 from apps.customers.models import Cliente
 from apps.fleet.models import CategoriaVeiculo, GrupoVeiculo, Veiculo
 
-from .models import OrdemManutencao
+from .models import AlertaManutencao, OrdemManutencao
 
 
 class SituacaoDoVeiculoPelaOSTests(TestCase):
@@ -102,3 +102,27 @@ class SituacaoDoVeiculoPelaOSTests(TestCase):
 
         self.veiculo.refresh_from_db()
         self.assertEqual(self.veiculo.km_atual, 51200)
+
+
+class AvisoDeKmExcedidoTests(TestCase):
+
+    def setUp(self):
+        categoria = CategoriaVeiculo.objects.create(nome='Economico')
+        grupo = GrupoVeiculo.objects.create(nome='Grupo A', categoria=categoria, diaria=Decimal('100.00'))
+        self.veiculo = Veiculo.objects.create(
+            placa='KMX1B23', marca='Fiat', modelo='Argo', ano_fabricacao=2023,
+            ano_modelo=2024, cor='Branco', grupo=grupo, km_atual=52300,
+        )
+        self.client.force_login(User.objects.create_superuser('gestor_km', 'km@teste.com', 'senha123'))
+
+    def test_aviso_mostra_quantos_km_passaram_do_previsto(self):
+        alerta = AlertaManutencao.objects.create(
+            veiculo=self.veiculo, tipo_alerta='km', descricao='Troca de óleo', km_proximo_servico=50000,
+        )
+
+        resposta = self.client.get(reverse('manutencao:alertas'))
+
+        self.assertEqual(alerta.km_excedido, 2300)
+        self.assertContains(resposta, '2.300 km acima do previsto')
+        self.assertNotContains(resposta, '52300 km excedido')
+

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Investidores{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item active">Investidores</li>
@@ -26,7 +27,7 @@
   </div>
   <div class="col-6 col-sm-4">
     <a href="{% url 'investidores:cobrancas' %}?situacao=pendente" class="kpi-col" style="--kpi-cor:var(--warning)">
-      <div class="kpi-value">R$ {{ total_geral_pendente|floatformat:2 }}</div>
+      <div class="kpi-value">{{ total_geral_pendente|brl }}</div>
       <div class="kpi-label"><i class="bi bi-clock-fill"></i> Total pendente</div>
     </a>
   </div>
@@ -84,16 +85,16 @@
               {{ inv.get_tipo_display }}
             </span>
           </td>
-          <td class="text-mono text-secondary" style="font-size:12.5px">{{ inv.documento|default:"—" }}</td>
+          <td class="text-mono text-secondary" style="font-size:12.5px">{{ inv.documento|documento|default:"—" }}</td>
           <td style="font-size:12.5px; color:var(--text-secondary)">
-            {{ inv.celular|default:inv.telefone|default:"—" }}
+            {{ inv.celular|default:inv.telefone|telefone|default:"—" }}
           </td>
           <td class="text-center">
             <span class="fw-semibold">{{ inv.total_veiculos_ativos|default:0 }}</span>
           </td>
           <td class="text-end fw-semibold {% if inv.total_pendente %}text-warning{% else %}text-muted{% endif %}">
             {% if inv.total_pendente %}
-              R$ {{ inv.total_pendente|floatformat:2 }}
+              {{ inv.total_pendente|brl }}
             {% else %}—{% endif %}
           </td>
           <td class="text-center">

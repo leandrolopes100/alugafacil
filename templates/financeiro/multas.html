@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Multas de Trânsito{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:fluxo' %}" class="text-decoration-none text-secondary">Financeiro</a></li>
@@ -50,7 +51,7 @@
             </span>
             {% else %}—{% endif %}
           </td>
-          <td class="text-end fw-semibold text-danger">R$ {{ multa.valor|floatformat:2 }}</td>
+          <td class="text-end fw-semibold text-danger">{{ multa.valor|brl }}</td>
           <td>
             <span class="badge badge-status
               {% if multa.situacao == 'paga' %}bg-success

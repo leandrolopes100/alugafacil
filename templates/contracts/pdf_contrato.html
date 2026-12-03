@@ -73,8 +73,8 @@
 <table class="cab">
   <tr>
     <td style="width:45%">
-      <div class="marca">Aluga F&aacute;cil</div>
-      <div class="marca-sub">Sistema de Gest&atilde;o</div>
+      {% if logo_caminho %}<img src="{{ logo_caminho }}" width="170" height="53" alt="Aluga F&aacute;cil">{% else %}<div class="marca">Aluga F&aacute;cil</div>
+      <div class="marca-sub">Sistema de Gest&atilde;o</div>{% endif %}
     </td>
     <td style="width:55%">
       <div class="titulo">CONTRATO DE LOCA&Ccedil;&Atilde;O</div>
@@ -88,11 +88,11 @@
     <td class="rot">Locat&aacute;rio:</td>
     <td class="val">{{ contrato.cliente.nome_exibicao }}</td>
     <td class="rot">CPF / CNPJ:</td>
-    <td class="val">{{ contrato.cliente.documento|default:"&mdash;" }}</td>
+    <td class="val">{{ contrato.cliente.documento|documento|default:"&mdash;" }}</td>
   </tr>
   <tr>
     <td class="rot">{% if contrato.cliente.celular %}Celular:{% else %}Telefone:{% endif %}</td>
-    <td class="val">{{ contrato.cliente.celular|default:contrato.cliente.telefone|default:"&mdash;" }}</td>
+    <td class="val">{{ contrato.cliente.celular|default:contrato.cliente.telefone|telefone|default:"&mdash;" }}</td>
     <td class="rot">E-mail:</td>
     <td class="val">{{ contrato.cliente.email|default:"&mdash;" }}</td>
   </tr>
@@ -202,8 +202,8 @@
   </tr>
   {% if contrato.situacao != 'aberto' %}
   <tr class="pago">
-    <td>Saldo a pagar:</td>
-    <td class="v">{{ contrato.saldo_devedor|brl }}</td>
+    <td>{% if contrato.saldo_devedor < 0 %}Crédito do locatário:{% else %}Saldo a pagar:{% endif %}</td>
+    <td class="v">{{ contrato.saldo_devedor|absoluto|brl }}</td>
   </tr>
   {% endif %}
   {% endif %}
@@ -224,7 +224,7 @@
 
 <table class="assin">
   <tr>
-    <td class="linha"><b>{{ contrato.cliente.nome_exibicao }}</b><br>Locat&aacute;rio{% if contrato.cliente.documento %}<br><span class="doc">{{ contrato.cliente.documento }}</span>{% endif %}</td>
+    <td class="linha"><b>{{ contrato.cliente.nome_exibicao }}</b><br>Locat&aacute;rio{% if contrato.cliente.documento %}<br><span class="doc">{{ contrato.cliente.documento|documento }}</span>{% endif %}</td>
     <td class="vao"></td>
     <td class="linha"><b>Aluga F&aacute;cil</b><br>Locadora &mdash; Representante</td>
   </tr>

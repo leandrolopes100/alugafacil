@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Agenda de Cobranças{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:index' %}" class="text-decoration-none text-secondary">Financeiro</a></li>
@@ -30,14 +31,14 @@
     <div class="kpi-col" style="--kpi-cor:var(--danger)">
       <div class="kpi-value">{{ em_atraso|length }}</div>
       <div class="kpi-label"><i class="bi bi-exclamation-circle-fill"></i> Em atraso</div>
-      <div class="kpi-sub" style="color:var(--danger); font-weight:600">R$ {{ total_atraso|floatformat:2 }}</div>
+      <div class="kpi-sub" style="color:var(--danger); font-weight:600">{{ total_atraso|brl }}</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:var(--warning)">
       <div class="kpi-value">{{ esta_semana|length }}</div>
       <div class="kpi-label"><i class="bi bi-calendar-week"></i> Esta semana</div>
-      <div class="kpi-sub" style="color:var(--warning); font-weight:600">R$ {{ total_semana|floatformat:2 }}</div>
+      <div class="kpi-sub" style="color:var(--warning); font-weight:600">{{ total_semana|brl }}</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
@@ -66,7 +67,7 @@
   </div>
   <div class="table-responsive">
     <table class="table mb-0">
-      <thead><tr><th>Cliente</th><th>Veículo</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Etapa</th><th class="text-end">Valor</th><th></th></tr></thead>
+      <thead><tr><th>Cliente</th><th>Veículo</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Situação</th><th class="text-end">Valor</th><th></th></tr></thead>
       <tbody>
         {% for item in a_contatar %}
         {% with p=item.parcela %}
@@ -77,10 +78,19 @@
           <td class="small">{{ p.rotulo }}</td>
           <td class="small">{{ p.data_vencimento|date:"d/m/Y" }}</td>
           <td class="small">
-            <span class="badge {% if item.etapa == 'd_menos_1' or item.etapa == 'd0' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ item.etapa_rotulo }}</span>
+            {% if item.etapa == 'd_menos_1' or item.etapa == 'd0' %}
+            <span class="badge bg-warning text-dark">{{ item.etapa_rotulo }}</span>
+            {% else %}
+            <span class="badge bg-danger">{{ p.dias_atraso }} dia{{ p.dias_atraso|pluralize }} de atraso</span>
+            {% endif %}
+            <div class="text-muted text-nowrap" style="font-size:11px; margin-top:2px">mensagem: {{ item.mensagem_rotulo }}</div>
           </td>
-          <td class="text-end fw-bold">R$ {{ p.valor_corrigido|floatformat:2 }}</td>
+          <td class="text-end">
+            <div class="fw-bold">{{ p.valor_corrigido|brl }}</div>
+            {% if p.valor_corrigido != p.valor %}<div class="text-muted" style="font-size:11px">original {{ p.valor|brl }}</div>{% endif %}
+          </td>
           <td class="text-end text-nowrap">
+            <div>
             {% if item.link_whatsapp %}
             <span x-show="cobrado" x-cloak class="badge bg-success-subtle text-success border border-success-subtle me-1">
               <i class="bi bi-check2-all me-1"></i>Já cobrado <span x-text="hora"></span>
@@ -97,6 +107,13 @@
               <i class="bi bi-pencil me-1"></i>Corrigir cadastro
             </a>
             {% endif %}
+            </div>
+            <div class="mt-1">
+              {% include 'financeiro/partials/acoes_pix_parcela.html' with parcela=p %}
+              <button class="btn btn-sm btn-outline-danger" onclick="abrirPagamento({{ p.pk }}, {{ p.contrato.pk }}, '{{ p.contrato.cliente.nome_exibicao }}', '{{ p.valor_corrigido|floatformat:2 }}', '{{ p.rotulo }}')">
+                <i class="bi bi-cash me-1"></i>Receber
+              </button>
+            </div>
           </td>
         </tr>
         {% endwith %}
@@ -108,17 +125,17 @@
 {% endif %}
 
 <!-- Em Atraso -->
-{% if em_atraso %}
+{% if em_atraso_restantes %}
 <div class="card mb-4">
   <div class="card-header">
     <i class="bi bi-exclamation-circle-fill" style="color:var(--danger)"></i>
-    Em Atraso — {{ em_atraso|length }} cobrança{{ em_atraso|length|pluralize:"s" }}
+    Em Atraso{% if a_contatar %} — fora da régua de hoje{% endif %} — {{ em_atraso_restantes|length }} cobrança{{ em_atraso_restantes|length|pluralize:"s" }}
   </div>
   <div class="table-responsive">
     <table class="table mb-0">
       <thead><tr><th>Cliente</th><th>Veículo</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Atraso</th><th class="text-end">Valor</th><th></th></tr></thead>
       <tbody>
-        {% for p in em_atraso %}
+        {% for p in em_atraso_restantes %}
         <tr style="background:var(--danger-bg)">
           <td class="fw-semibold small">{{ p.contrato.cliente.nome_exibicao }}</td>
           <td class="small text-muted text-mono">{{ p.contrato.veiculo.placa }}</td>
@@ -131,8 +148,8 @@
           <td class="small text-danger fw-semibold">{{ p.data_vencimento|date:"d/m/Y" }}</td>
           <td><span class="badge bg-danger">{{ p.dias_atraso }}d</span></td>
           <td class="text-end">
-            <div class="fw-bold text-danger">R$ {{ p.valor_corrigido|floatformat:2 }}</div>
-            {% if p.valor_corrigido != p.valor %}<div class="text-muted" style="font-size:11px">original R$ {{ p.valor|floatformat:2 }}</div>{% endif %}
+            <div class="fw-bold text-danger">{{ p.valor_corrigido|brl }}</div>
+            {% if p.valor_corrigido != p.valor %}<div class="text-muted" style="font-size:11px">original {{ p.valor|brl }}</div>{% endif %}
           </td>
           <td class="text-end text-nowrap">
             {% include 'financeiro/partials/acoes_pix_parcela.html' with parcela=p %}
@@ -166,7 +183,7 @@
           <td><a href="{% url 'contratos:detalhe' a.contrato.pk %}" class="text-primary text-mono text-decoration-none fw-semibold">{{ a.contrato.numero }}</a></td>
           <td class="small">{{ a.descricao|truncatechars:60 }}</td>
           <td class="small text-muted">{{ a.criado_em|date:"d/m/Y" }}</td>
-          <td class="text-end fw-bold">R$ {{ a.valor_cobrado|floatformat:2 }}</td>
+          <td class="text-end fw-bold">{{ a.valor_cobrado|brl }}</td>
           <td class="text-end">
             <a href="{% url 'contratos:avarias' a.contrato.pk %}" class="btn btn-sm btn-outline-secondary">
               <i class="bi bi-cash me-1"></i>Receber
@@ -203,8 +220,8 @@
           </td>
           <td class="small fw-semibold">{{ p.data_vencimento|date:"d/m/Y" }}{% if p.data_vencimento == hoje %} <span class="badge bg-warning text-dark ms-1">Hoje</span>{% endif %}</td>
           <td class="text-end">
-            <div class="fw-bold {% if p.valor_corrigido != p.valor %}text-danger{% endif %}">R$ {{ p.valor_corrigido|floatformat:2 }}</div>
-            {% if p.valor_corrigido != p.valor %}<div class="text-muted" style="font-size:11px">original R$ {{ p.valor|floatformat:2 }}</div>{% endif %}
+            <div class="fw-bold {% if p.valor_corrigido != p.valor %}text-danger{% endif %}">{{ p.valor_corrigido|brl }}</div>
+            {% if p.valor_corrigido != p.valor %}<div class="text-muted" style="font-size:11px">original {{ p.valor|brl }}</div>{% endif %}
           </td>
           <td class="text-end text-nowrap">
             {% include 'financeiro/partials/acoes_pix_parcela.html' with parcela=p %}
@@ -242,7 +259,7 @@
             </span>
           </td>
           <td class="small text-muted">{{ p.data_vencimento|date:"d/m/Y" }}</td>
-          <td class="text-end text-muted">R$ {{ p.valor|floatformat:2 }}</td>
+          <td class="text-end text-muted">{{ p.valor|brl }}</td>
           <td class="text-end text-nowrap">
             {% include 'financeiro/partials/acoes_pix_parcela.html' with parcela=p %}
             <button class="btn btn-sm btn-outline-primary" onclick="abrirPagamento({{ p.pk }}, {{ p.contrato.pk }}, '{{ p.contrato.cliente.nome_exibicao }}', '{{ p.valor_corrigido|floatformat:2 }}', '{{ p.rotulo }}')">

@@ -32,9 +32,9 @@
   </div>
   <div class="col-6 col-lg-3">
     <a href="{% url 'financeiro:contas-receber' %}?situacao=vencido" class="kpi-col" style="--kpi-cor:var(--danger)">
-      <div class="kpi-value">{{ total_vencido|brl }}</div>
-      <div class="kpi-label"><i class="bi bi-exclamation-circle-fill"></i> Vencido</div>
-      <div class="kpi-sub">inadimplência</div>
+      <div class="kpi-value">{{ total_vencido_atualizado|brl }}</div>
+      <div class="kpi-label"><i class="bi bi-exclamation-circle-fill"></i> Vencido com multa e juros</div>
+      <div class="kpi-sub">original {{ total_vencido|brl }}</div>
     </a>
   </div>
   <div class="col-6 col-lg-3">

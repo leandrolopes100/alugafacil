@@ -181,6 +181,12 @@ class AlertaManutencao(models.Model):
         return f'{self.veiculo.placa} — {self.descricao}'
 
     @property
+    def km_excedido(self):
+        if self.tipo_alerta == 'km' and self.km_proximo_servico:
+            return max(self.veiculo.km_atual - self.km_proximo_servico, 0)
+        return 0
+
+    @property
     def vencido(self):
         if self.tipo_alerta == 'km' and self.km_proximo_servico:
             return self.veiculo.km_atual >= self.km_proximo_servico

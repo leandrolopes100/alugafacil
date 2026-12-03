@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Multa — {{ multa.veiculo.placa }}{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:multas' %}" class="text-decoration-none text-secondary">Multas</a></li>
@@ -34,12 +35,12 @@
       </button>
       {% elif situacao == 'cobrada_cliente' %}
       <button type="button" class="btn btn-primary btn-sm"
-              onclick="confirmarAcao(this, 'Cobrar do cliente?', 'Será criada uma cobrança de R$ {{ multa.valor|floatformat:2 }} no contrato{% if multa.contrato %} {{ multa.contrato.numero }}{% endif %}, com vencimento em 7 dias. Ela entra na agenda, em Contas a Receber e na régua.', 'primary')">
+              onclick="confirmarAcao(this, 'Cobrar do cliente?', 'Será criada uma cobrança de {{ multa.valor|brl }} no contrato{% if multa.contrato %} {{ multa.contrato.numero }}{% endif %}, com vencimento em 7 dias. Ela entra na agenda, em Contas a Receber e na régua.', 'primary')">
         <i class="bi bi-cash-coin me-1"></i>Cobrar do cliente
       </button>
       {% elif situacao == 'paga' %}
       <button type="button" class="btn btn-outline-success btn-sm"
-              onclick="confirmarAcao(this, 'Marcar como paga?', 'Registra que a LOCADORA pagou a multa ao órgão de trânsito: será lançada hoje uma despesa paga de R$ {{ multa.valor|floatformat:2 }} no veículo {{ multa.veiculo.placa }}. Se quem pagou foi o cliente direto no órgão, não use esta opção. Esta é a situação final.', 'success')">
+              onclick="confirmarAcao(this, 'Marcar como paga?', 'Registra que a LOCADORA pagou a multa ao órgão de trânsito: será lançada hoje uma despesa paga de {{ multa.valor|brl }} no veículo {{ multa.veiculo.placa }}. Se quem pagou foi o cliente direto no órgão, não use esta opção. Esta é a situação final.', 'success')">
         <i class="bi bi-check2-circle me-1"></i>Marcar como paga
       </button>
       {% elif situacao == 'contestada' %}
@@ -62,7 +63,7 @@
 <div class="alert alert-info small d-flex gap-2 align-items-center">
   <i class="bi bi-receipt"></i>
   <span>Despesa lançada pelo pagamento desta multa:
-    <a href="{% url 'financeiro:despesa-detalhe' multa.despesa_gerada.pk %}" class="fw-semibold">R$ {{ multa.despesa_gerada.valor|floatformat:2 }} em {{ multa.despesa_gerada.data_pagamento|date:"d/m/Y" }}</a>
+    <a href="{% url 'financeiro:despesa-detalhe' multa.despesa_gerada.pk %}" class="fw-semibold">{{ multa.despesa_gerada.valor|brl }} em {{ multa.despesa_gerada.data_pagamento|date:"d/m/Y" }}</a>
   </span>
 </div>
 {% endif %}
@@ -83,7 +84,7 @@
           </span>
         </li>
         <li class="list-group-item d-flex justify-content-between small px-3 py-2"><span class="text-muted">Pontos</span><span>{{ multa.pontos }}</span></li>
-        <li class="list-group-item d-flex justify-content-between px-3 py-2 fw-bold"><span>Valor</span><span class="text-danger">R$ {{ multa.valor|floatformat:2 }}</span></li>
+        <li class="list-group-item d-flex justify-content-between px-3 py-2 fw-bold"><span>Valor</span><span class="text-danger">{{ multa.valor|brl }}</span></li>
       </ul>
     </div>
   </div>
@@ -115,7 +116,7 @@
             {% if multa.parcela.em_atraso %}Em atraso{% else %}{{ multa.parcela.get_situacao_display }}{% endif %}
           </span>
         </li>
-        <li class="list-group-item d-flex justify-content-between small px-3 py-2"><span class="text-muted">Valor</span><span>R$ {{ multa.parcela.valor|floatformat:2 }}</span></li>
+        <li class="list-group-item d-flex justify-content-between small px-3 py-2"><span class="text-muted">Valor</span><span>{{ multa.parcela.valor|brl }}</span></li>
         <li class="list-group-item d-flex justify-content-between small px-3 py-2"><span class="text-muted">Vencimento</span><span>{{ multa.parcela.data_vencimento|date:"d/m/Y" }}</span></li>
       </ul>
     </div>

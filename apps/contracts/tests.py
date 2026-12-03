@@ -414,6 +414,77 @@ class ChecklistCheckoutTests(ContratosTestBase):
         self.assertFalse(any('vencido' in m for m in mensagens))
 
 
+class CheckoutBotaoBloqueadoTests(ContratosTestBase):
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(User.objects.create_superuser('operador', 'op@teste.com', 'senha123'))
+
+    def _tela(self, contrato):
+        return self.client.get(reverse('contratos:checkout', args=[contrato.pk]))
+
+    def test_cliente_sem_cnh_desativa_o_botao(self):
+        contrato = self.criar_contrato(caucao_valor=Decimal('0.00'))
+
+        resposta = self._tela(contrato)
+
+        self.assertTrue(resposta.context['bloqueio_fora_do_form'])
+        self.assertContains(resposta, 'disabled aria-describedby="aviso-bloqueio-checkout"')
+        self.assertContains(resposta, 'Resolva os bloqueios em vermelho ao lado para liberar o check-out.')
+
+    def test_caucao_pendente_mantem_o_botao_ativo(self):
+        CNHCliente.objects.create(
+            cliente=self.cliente, numero='12345678900', estado_emissor='SP',
+            categoria='b', validade=timezone.localdate() + timedelta(days=365),
+        )
+        contrato = self.criar_contrato(caucao_valor=Decimal('500.00'), caucao_situacao='pendente')
+
+        resposta = self._tela(contrato)
+
+        self.assertTrue(resposta.context['tem_bloqueios'])
+        self.assertFalse(resposta.context['bloqueio_fora_do_form'])
+        self.assertNotContains(resposta, 'aviso-bloqueio-checkout')
+
+    def test_envio_com_bloqueio_continua_recusado_no_servidor(self):
+        contrato = self.criar_contrato(caucao_valor=Decimal('0.00'))
+
+        self.client.post(reverse('contratos:checkout', args=[contrato.pk]), {
+            'km_saida': 1000, 'combustivel_saida': 'cheio', 'caucao_situacao': 'pago',
+        })
+
+        self.assertEqual(Contrato.objects.get(pk=contrato.pk).situacao, 'aberto')
+
+
+class MaisAcoesDoContratoTests(ContratosTestBase):
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(User.objects.create_superuser('gestor', 'gestor@teste.com', 'senha123'))
+
+    def _tela(self, **kwargs):
+        contrato = self.criar_contrato(**kwargs)
+        return self.client.get(reverse('contratos:detalhe', args=[contrato.pk])).content.decode()
+
+    def test_contrato_aberto_tem_cancelar_no_menu(self):
+        html = self._tela()
+        self.assertIn('id="mais-acoes-contrato"', html)
+        self.assertIn('Cancelar contrato', html)
+
+    def test_contrato_ativo_tem_quebra_no_menu(self):
+        html = self._tela(situacao='ativo', data_saida=timezone.now() - timedelta(days=1))
+        self.assertIn('id="mais-acoes-contrato"', html)
+        self.assertIn('Quebra de contrato', html)
+        self.assertNotIn('btn btn-danger btn-sm', html.split('id="mais-acoes-contrato"')[0])
+
+    def test_contrato_em_fechamento_tem_reverter_no_menu(self):
+        html = self._tela(situacao='aguardando_devolucao', data_saida=timezone.now() - timedelta(days=3))
+        self.assertIn('Reverter check-in', html)
+
+    def test_contrato_encerrado_nao_tem_menu(self):
+        html = self._tela(situacao='encerrado', data_saida=timezone.now() - timedelta(days=3))
+        self.assertNotIn('id="mais-acoes-contrato"', html)
+
+
 class ContratoEncerrarCaucaoTests(ContratosTestBase):
     """Cobre ContratoEncerrarView: retencao de caucao deve se limitar ao valor
     efetivo das avarias cobradas, devolvendo o excedente automaticamente.
@@ -2115,6 +2186,19 @@ class RecebimentoEmOrdemTests(AbertosTestBase):
         self.receber(contrato, '800.00')
 
         self.assertEqual(Contrato.objects.get(pk=contrato.pk).saldo_devedor, Decimal('-100.00'))
+
+    def test_credito_aparece_como_credito_e_nao_como_valor_negativo(self):
+        contrato = self.contrato_ativo()
+        self.parcela(contrato, 1, -3, '700.00')
+        self.receber(contrato, '800.00')
+
+        detalhe = self.client.get(reverse('contratos:detalhe', args=[contrato.pk])).content.decode()
+        contas = self.client.get(reverse('financeiro:contas-receber')).content.decode()
+
+        self.assertIn('crédito do cliente R$ 100,00', detalhe)
+        self.assertIn('Crédito do cliente', contas)
+        self.assertIn('crédito R$ 100,00', contas)
+        self.assertNotIn('− R$ 100,00', detalhe + contas)
 
     def test_tela_do_contrato_usa_a_mesma_regra(self):
         contrato = self.contrato_ativo()

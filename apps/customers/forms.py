@@ -54,8 +54,9 @@ class ClienteForm(forms.ModelForm):
                 validar_cpf(cpf)
             except ValidationError as e:
                 raise forms.ValidationError(e.message)
-            # Verifica unicidade
-            qs = Cliente.objects.filter(cpf=cpf)
+            digitos = re.sub(r'\D', '', cpf)
+            cpf = f'{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}'
+            qs = Cliente.objects.filter(cpf__in=[cpf, digitos])
             if self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():
@@ -70,7 +71,9 @@ class ClienteForm(forms.ModelForm):
                 validar_cnpj(cnpj)
             except ValidationError as e:
                 raise forms.ValidationError(e.message)
-            qs = Cliente.objects.filter(cnpj=cnpj)
+            digitos = re.sub(r'\D', '', cnpj)
+            cnpj = f'{digitos[:2]}.{digitos[2:5]}.{digitos[5:8]}/{digitos[8:12]}-{digitos[12:]}'
+            qs = Cliente.objects.filter(cnpj__in=[cnpj, digitos])
             if self.instance.pk:
                 qs = qs.exclude(pk=self.instance.pk)
             if qs.exists():

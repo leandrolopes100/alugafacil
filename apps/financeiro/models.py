@@ -558,6 +558,7 @@ class ContaReceber(models.Model):
             'em_atraso': em_atraso,
             'total_aberto': sum((c.valor_saldo for c in abertas), Decimal('0.00')),
             'total_vencido': sum((c.valor_vencido for c in em_atraso), Decimal('0.00')),
+            'total_vencido_atualizado': sum((c.valor_vencido_atualizado for c in em_atraso), Decimal('0.00')),
         }
 
     @property

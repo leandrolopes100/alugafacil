@@ -12,10 +12,11 @@
   <h1 class="page-title">{{ titulo }}</h1>
 </div>
 
-<div class="row">
+<div class="row" x-data="autoFillTarifas()"
+     x-init="retroativo = {{ form.data_saida.value|yesno:'true,false' }}; carregarVeiculoInicial(); lerCampos()"
+     @change="lerCampos()" @input="lerCampos()">
   <div class="col-lg-8">
-    <form method="post" x-data="autoFillTarifas()" @submit="submetendo = true"
-          x-init="retroativo = {{ form.data_saida.value|yesno:'true,false' }}; carregarVeiculoInicial()">
+    <form method="post" @submit="submetendo = true">
       {% csrf_token %}
 
       {% if form.non_field_errors %}
@@ -272,6 +273,24 @@
       </div>
     </form>
   </div>
+
+  <div class="col-lg-4">
+    <div class="card" id="resumo-contrato" style="position:sticky; top:76px">
+      <div class="card-header"><i class="bi bi-receipt me-2 text-primary"></i>Resumo</div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Cliente</span><span class="fw-semibold text-end" x-text="clienteNome || '—'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Veículo</span><span class="fw-semibold text-end" x-text="veiculoNome || '—'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Período</span><span class="fw-semibold text-end" x-text="dias ? dias + (dias === 1 ? ' dia' : ' dias') : '—'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Cobrança</span><span class="fw-semibold text-end" x-text="forma === 'mensal' ? 'Mensal' : 'Semanal'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Diária</span><span class="fw-semibold" x-text="diaria ? moeda(diaria) : '—'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3"><span class="text-muted">Caução</span><span class="fw-semibold" x-text="Number(caucao) > 0 ? moeda(caucao) : '—'"></span></li>
+        <li class="list-group-item d-flex justify-content-between gap-3 fs-6" style="background:#f8fafc">
+          <span class="fw-bold">Total estimado</span><span class="fw-bold text-primary" x-text="totalEstimado ? moeda(totalEstimado) : '—'"></span>
+        </li>
+      </ul>
+      <div class="card-body py-2 small text-muted">Estimativa da locação até a devolução prevista, sem extras, avarias ou encargos.</div>
+    </div>
+  </div>
 </div>
 
 {% endblock %}
@@ -294,6 +313,44 @@ function autoFillTarifas() {
     retroativo: false,
     dataSaida: '{{ form.data_saida.value|default:"" }}',
     valorJaRecebido: '{{ form.valor_ja_recebido.value|default:"" }}',
+    clienteNome: '',
+    veiculoNome: '',
+    devolucao: '',
+
+    lerCampos() {
+      const texto = id => {
+        const el = document.getElementById(id);
+        return el && el.value && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text.trim() : '';
+      };
+      this.clienteNome = texto('id_cliente');
+      this.veiculoNome = texto('id_veiculo').split(' · ')[0];
+      const dev = document.getElementById('id_data_devolucao_prevista');
+      this.devolucao = dev ? dev.value : '';
+      const saida = document.getElementById('id_data_saida');
+      if (saida) this.dataSaida = saida.value;
+    },
+
+    moeda(v) {
+      return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    },
+
+    get dias() {
+      if (!this.devolucao) return 0;
+      const fim = new Date(this.devolucao);
+      const inicio = this.retroativo && this.dataSaida ? new Date(this.dataSaida) : new Date();
+      if (isNaN(fim) || isNaN(inicio)) return 0;
+      return Math.max(Math.ceil((fim - inicio) / 86400000), 0);
+    },
+
+    get totalEstimado() {
+      const diaria = Number(this.diaria || 0);
+      const dias = this.dias;
+      if (!diaria || !dias) return 0;
+      const [tamanho, pacote] = this.forma === 'mensal' ? [30, Number(this.mensal || 0)] : [7, Number(this.semanal || 0)];
+      if (!(pacote > 0)) return diaria * dias;
+      const fechados = Math.floor(dias / tamanho);
+      return fechados * pacote + Math.min((dias % tamanho) * diaria, pacote);
+    },
 
     get diasDecorridos() {
       if (!this.dataSaida) return 0;

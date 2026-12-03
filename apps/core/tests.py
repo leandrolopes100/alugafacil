@@ -1,5 +1,6 @@
 from django.test import SimpleTestCase, TestCase
 
+from .templatetags.core_tags import absoluto, brl, documento, km, telefone
 from .utils import numero_whatsapp
 
 
@@ -24,6 +25,51 @@ class NumeroWhatsappTests(SimpleTestCase):
 
 
 
+class FiltrosDeFormatacaoTests(SimpleTestCase):
+
+    def test_brl_com_milhar_e_centavos(self):
+        self.assertEqual(brl(1234567.5), 'R$ 1.234.567,50')
+
+    def test_brl_negativo_leva_sinal_antes_do_simbolo(self):
+        self.assertEqual(brl(-750.02), '− R$ 750,02')
+
+    def test_brl_vazio_ou_invalido_vira_zero(self):
+        self.assertEqual(brl(None), 'R$ 0,00')
+        self.assertEqual(brl('abc'), 'R$ 0,00')
+
+    def test_brl_arredondado_para_zero_nao_fica_negativo(self):
+        self.assertEqual(brl(-0.001), 'R$ 0,00')
+
+    def test_absoluto_tira_o_sinal(self):
+        self.assertEqual(brl(absoluto(-750.02)), 'R$ 750,02')
+        self.assertEqual(absoluto(None), 0)
+
+    def test_km_com_milhar(self):
+        self.assertEqual(km(42000), '42.000 km')
+        self.assertEqual(km(0), '0 km')
+
+    def test_km_vazio(self):
+        self.assertEqual(km(None), '—')
+
+    def test_documento_formata_cpf_e_cnpj(self):
+        self.assertEqual(documento('15334007091'), '153.340.070-91')
+        self.assertEqual(documento('12345678000190'), '12.345.678/0001-90')
+        self.assertEqual(documento('153.340.070-91'), '153.340.070-91')
+
+    def test_documento_fora_do_padrao_volta_como_veio(self):
+        self.assertEqual(documento('RG 1234'), 'RG 1234')
+        self.assertEqual(documento(None), '')
+
+    def test_telefone_celular_e_fixo(self):
+        self.assertEqual(telefone('48998560833'), '(48) 99856-0833')
+        self.assertEqual(telefone('4832345678'), '(48) 3234-5678')
+        self.assertEqual(telefone('(11) 3234-5678'), '(11) 3234-5678')
+
+    def test_telefone_fora_do_padrao_volta_como_veio(self):
+        self.assertEqual(telefone('+1 555 0100'), '+1 555 0100')
+        self.assertEqual(telefone(''), '')
+
+
 class TelaLoginTests(TestCase):
 
     def setUp(self):
@@ -41,7 +87,7 @@ class TelaLoginTests(TestCase):
         self.assertContains(resposta, 'favicon-32.png')
         self.assertContains(resposta, 'autocomplete="current-password"')
         self.assertContains(resposta, 'aria-label="Mostrar senha"')
-        self.assertContains(resposta, 'Aluga <span class="marca-destaque">Fácil</span>')
+        self.assertContains(resposta, 'img/aluga-facil-logo.svg')
         self.assertContains(resposta, 'Sistema de Gestão')
 
     def test_senha_errada_mostra_erro_claro_e_mantem_o_usuario(self):

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Gerar Cobrança{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'investidores:lista' %}">Investidores</a></li>
@@ -55,7 +56,7 @@
             <div class="col-md-6 {% if form.valor.errors %}field-has-error{% endif %}">
               <label class="form-label">Valor (R$) *</label>
               {{ form.valor }}
-              <div class="form-text">Taxa configurada: R$ {{ vinculo.taxa_gestao_semanal|floatformat:2 }}</div>
+              <div class="form-text">Taxa configurada: {{ vinculo.taxa_gestao_semanal|brl }}</div>
               {% if form.valor.errors %}
               <div class="field-err-msg"><i class="bi bi-exclamation-circle-fill"></i>{{ form.valor.errors.0 }}</div>
               {% endif %}

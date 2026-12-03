@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}OS #{{ ordem.pk }} — {{ ordem.veiculo.placa }}{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'manutencao:lista' %}" class="text-decoration-none text-secondary">Manutenção</a></li>
@@ -72,7 +73,7 @@
         <li class="list-group-item d-flex justify-content-between px-3 py-2 fw-bold">
           <span>Custo Total</span>
           <span class="{% if ordem.custo_total %}text-danger{% else %}text-muted{% endif %}">
-            {% if ordem.custo_total %}R$ {{ ordem.custo_total|floatformat:2 }}{% else %}—{% endif %}
+            {% if ordem.custo_total %}{{ ordem.custo_total|brl }}{% else %}—{% endif %}
           </span>
         </li>
       </ul>
@@ -91,7 +92,7 @@
       <ul class="list-group list-group-flush">
         <li class="list-group-item d-flex justify-content-between small px-3 py-2">
           <span class="text-muted">Valor lançado</span>
-          <span class="fw-bold text-danger">R$ {{ ordem.despesa_gerada.valor|floatformat:2 }}</span>
+          <span class="fw-bold text-danger">{{ ordem.despesa_gerada.valor|brl }}</span>
         </li>
         <li class="list-group-item d-flex justify-content-between small px-3 py-2">
           <span class="text-muted">Competência</span>
@@ -117,7 +118,7 @@
       <div class="card-body">
         <a href="{% url 'frota:detalhe' ordem.veiculo.pk %}" class="fw-bold text-primary text-decoration-none">{{ ordem.veiculo.marca }} {{ ordem.veiculo.modelo }}</a>
         <div class="text-mono text-muted small">{{ ordem.veiculo.placa }}</div>
-        <div class="text-muted small mt-1">KM atual: {{ ordem.veiculo.km_atual|floatformat:0 }}</div>
+        <div class="text-muted small mt-1">KM atual: {{ ordem.veiculo.km_atual|km }}</div>
       </div>
     </div>
     {% if ordem.observacoes %}

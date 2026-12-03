@@ -36,10 +36,10 @@
   <div class="col-md-4">
     <div class="card text-center py-3 {% if contrato.saldo_devedor > 0 %}border-danger bg-danger bg-opacity-10{% else %}border-success bg-success bg-opacity-10{% endif %}">
       <div class="{% if contrato.saldo_devedor > 0 %}text-danger{% else %}text-success{% endif %} small mb-1 fw-semibold">
-        {% if contrato.saldo_devedor > 0 %}Saldo devedor{% else %}Quitado{% endif %}
+        {% if contrato.saldo_devedor > 0 %}Saldo devedor{% elif contrato.saldo_devedor < 0 %}Quitado — crédito do cliente{% else %}Quitado{% endif %}
       </div>
       <div class="fw-bold fs-5 {% if contrato.saldo_devedor > 0 %}text-danger{% else %}text-success{% endif %}">
-        {{ contrato.saldo_devedor|brl }}
+        {{ contrato.saldo_devedor|absoluto|brl }}
       </div>
     </div>
   </div>

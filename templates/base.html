@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block titulo %}Aluga Fácil{% endblock %} — Aluga Fácil</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/favicon-180.png' %}">
@@ -13,7 +14,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&text=AlugF%C3%A1cil%20&display=swap" rel="stylesheet">
 
   <!-- Bootstrap 5 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -59,7 +59,7 @@
       --manut-bg:      #fbeee6;
       --manut-text:    #6b2c12;
 
-      --sidebar-bg:    #1a1a2e;
+      --sidebar-bg:    #0F1E3D;
       --sidebar-w:     250px;
 
       --radius-sm:     6px;
@@ -214,19 +214,8 @@
       padding: 1.2rem 1rem;
       border-bottom: 1px solid rgba(255,255,255,.1);
     }
-    .marca-sistema {
-      display: block;
-      font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
-      font-weight: 700;
-      font-size: 1.15rem;
-      line-height: 1;
-      letter-spacing: .01em;
-      color: #eceef2;
-      white-space: nowrap;
-      text-decoration: none;
-    }
-    .marca-sistema:hover { color: #fff; }
-    .marca-sistema .marca-destaque { color: var(--primary-sobre-escuro); }
+    .marca-sistema { display: block; text-decoration: none; }
+    .marca-sistema img { display: block; width: 190px; height: auto; }
     .marca-subtitulo {
       display: block;
       margin-top: .4rem;
@@ -497,6 +486,7 @@
     .table-hover tbody tr:hover { background: #fafafa; }
     .table-link { color: var(--primary); text-decoration: none; font-weight: 600; }
     .table-link:hover { color: var(--primary-hover); }
+    .table .text-mono, .table .status-badge, .table .badge, .table td.text-end:not(:has(.btn)) { white-space: nowrap; }
 
     /* ── KPI Strip ───────────────────────────────────────────────────── */
     .kpi-strip {
@@ -699,6 +689,51 @@
       .table-responsive .table-hover tbody tr:hover td:first-child {
         background: #fafafa;
       }
+
+      .table-responsive:has(> .tabela-cartoes)::after { content: none; }
+      .tabela-cartoes thead { display: none; }
+      .tabela-cartoes, .tabela-cartoes tbody, .tabela-cartoes tfoot,
+      .tabela-cartoes tr, .tabela-cartoes td { display: block; width: 100%; }
+      .tabela-cartoes tr { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+      .tabela-cartoes tbody tr:last-child { border-bottom: none; }
+      .tabela-cartoes tfoot tr { border-top: 1px solid var(--border); border-bottom: none; }
+      .table-responsive .tabela-cartoes tbody td,
+      .table-responsive .tabela-cartoes tbody td:first-child,
+      .table-responsive .table-hover.tabela-cartoes tbody tr:hover td:first-child {
+        position: static;
+        background: transparent;
+      }
+      .tabela-cartoes td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        padding: 4px 0 !important;
+        border: none !important;
+        text-align: right !important;
+      }
+      .tabela-cartoes td[data-rotulo]::before {
+        content: attr(data-rotulo);
+        margin-right: auto;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        text-align: left;
+      }
+      .tabela-cartoes td.cartao-titulo { justify-content: flex-start; padding-bottom: 6px !important; font-size: 15px; }
+      .tabela-cartoes td.cartao-acoes { justify-content: flex-end; padding-top: 8px !important; }
+      .tabela-cartoes td.cartao-acoes:empty { display: none; }
+      .tabela-cartoes td.cartao-ocultar { display: none; }
+      .tabela-cartoes td[colspan] { display: block; text-align: center !important; }
+      .tabela-cartoes tfoot tr { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .tabela-cartoes tfoot td, .tabela-cartoes tfoot td[colspan] { display: block; width: auto; text-align: left !important; }
+
+      .empty-state-curto { padding: 18px 16px; }
+      .empty-state-curto .empty-state-icon { display: none; }
+      .empty-state-curto .empty-state-text { margin-bottom: 0; }
     }
 
     /* Overlay — nunca usa backdrop-filter para evitar embaçamento */
@@ -723,8 +758,9 @@
 <aside class="sidebar" id="sidebar">
 
   <div class="sidebar-brand">
-    <a href="{% url 'core:dashboard' %}" class="marca-sistema">Aluga <span class="marca-destaque">Fácil</span></a>
-    <span class="marca-subtitulo">Sistema de Gestão</span>
+    <a href="{% url 'core:dashboard' %}" class="marca-sistema" aria-label="Aluga Fácil — início">
+      <img src="{% static 'img/aluga-facil-logo-negativo-sem-fundo.svg' %}" alt="Aluga Fácil — Sistema de Gestão" width="190" height="60">
+    </a>
   </div>
 
   <nav class="sidebar-nav">

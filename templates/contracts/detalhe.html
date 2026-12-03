@@ -44,11 +44,6 @@
     <a href="{% url 'contratos:checkout' contrato.pk %}" class="btn btn-primary btn-sm">
       <i class="bi bi-box-arrow-right me-1"></i>Check-out
     </a>
-    <form method="post" action="{% url 'contratos:cancelar' contrato.pk %}" class="d-inline">
-      {% csrf_token %}
-      <button type="button" class="btn btn-outline-danger btn-sm"
-              onclick="confirmarAcao(this, 'Cancelar contrato?', 'Esta ação não pode ser desfeita.', 'danger')">Cancelar</button>
-    </form>
     {% elif contrato.situacao == 'ativo' %}
     <a href="{% url 'contratos:checkin' contrato.pk %}" class="btn btn-success btn-sm">
       <i class="bi bi-box-arrow-in-left me-1"></i>Check-in
@@ -56,27 +51,47 @@
     <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#modalProrrogar">
       <i class="bi bi-calendar-plus me-1"></i>Prorrogar
     </button>
-    {% if pode_administrar_contrato %}
-    <div class="d-flex align-items-center gap-2 ps-3 ms-1" style="border-left:2px solid var(--danger)">
-      <a href="{% url 'contratos:encerramento-antecipado' contrato.pk %}" class="btn btn-danger btn-sm"
-         title="Use somente se o veículo for devolvido antes do prazo previsto (quebra de contrato) — parcelas futuras serão canceladas">
-        <i class="bi bi-exclamation-octagon-fill me-1"></i>Quebra de Contrato
-      </a>
-    </div>
-    {% endif %}
     {% elif contrato.situacao == 'aguardando_devolucao' %}
     <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalEncerrar">
       <i class="bi bi-check2-circle me-1"></i>Encerrar Contrato
     </button>
-    {% if pode_administrar_contrato %}
-    <form method="post" action="{% url 'contratos:reverter-checkin' contrato.pk %}" class="d-inline">
-      {% csrf_token %}
-      <button type="button" class="btn btn-outline-warning btn-sm"
-              onclick="confirmarAcao(this, 'Reverter Check-in?', 'O contrato voltará para Ativo e as fotos de devolução serão excluídas.', 'warning')">
-        <i class="bi bi-arrow-counterclockwise me-1"></i>Reverter Check-in
-      </button>
-    </form>
     {% endif %}
+    {% if contrato.situacao == 'aberto' or pode_administrar_contrato and contrato.situacao == 'ativo' or pode_administrar_contrato and contrato.situacao == 'aguardando_devolucao' %}
+    <div class="dropdown" id="mais-acoes-contrato">
+      <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+        Mais ações
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        {% if contrato.situacao == 'aberto' %}
+        <li>
+          <form method="post" action="{% url 'contratos:cancelar' contrato.pk %}">
+            {% csrf_token %}
+            <button type="button" class="dropdown-item text-danger"
+                    onclick="confirmarAcao(this, 'Cancelar contrato?', 'Esta ação não pode ser desfeita.', 'danger')">
+              <i class="bi bi-x-circle me-2"></i>Cancelar contrato
+            </button>
+          </form>
+        </li>
+        {% elif contrato.situacao == 'ativo' %}
+        <li>
+          <a href="{% url 'contratos:encerramento-antecipado' contrato.pk %}" class="dropdown-item text-danger"
+             title="Use somente se o veículo for devolvido antes do prazo previsto — parcelas futuras serão canceladas">
+            <i class="bi bi-exclamation-octagon me-2"></i>Quebra de contrato
+          </a>
+        </li>
+        {% elif contrato.situacao == 'aguardando_devolucao' %}
+        <li>
+          <form method="post" action="{% url 'contratos:reverter-checkin' contrato.pk %}">
+            {% csrf_token %}
+            <button type="button" class="dropdown-item text-danger"
+                    onclick="confirmarAcao(this, 'Reverter Check-in?', 'O contrato voltará para Ativo e as fotos de devolução serão excluídas.', 'warning')">
+              <i class="bi bi-arrow-counterclockwise me-2"></i>Reverter check-in
+            </button>
+          </form>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
     {% endif %}
   </div>
 </div>
@@ -109,9 +124,10 @@
   <div class="col-6 col-lg-3">
     <div class="kpi-col" style="--kpi-cor:{% if contrato.saldo_devedor > 0 %}var(--danger){% else %}var(--success){% endif %}">
       <div class="kpi-value">
-        {{ contrato.saldo_devedor|brl }}
+        {% if contrato.saldo_devedor < 0 %}R$ 0,00{% else %}{{ contrato.saldo_devedor|brl }}{% endif %}
       </div>
       <div class="kpi-label"><i class="bi bi-{% if contrato.saldo_devedor > 0 %}exclamation-circle-fill{% else %}check-circle-fill{% endif %}"></i> {% if contrato.saldo_devedor > 0 %}Saldo Devedor{% else %}Quitado{% endif %}</div>
+      {% if contrato.saldo_devedor < 0 %}<div class="kpi-sub" style="color:#6b4f08; font-weight:600">crédito do cliente {{ contrato.saldo_devedor|absoluto|brl }}</div>{% endif %}
     </div>
   </div>
   <div class="col-6 col-lg-3">
@@ -154,9 +170,9 @@
             <a href="{% url 'clientes:detalhe' contrato.cliente.pk %}" class="fw-bold text-primary text-decoration-none h6 mb-0">
               {{ contrato.cliente.nome_exibicao }}
             </a>
-            <div class="text-muted small text-mono">{{ contrato.cliente.documento }}</div>
+            <div class="text-muted small text-mono">{{ contrato.cliente.documento|documento }}</div>
             {% if contrato.cliente.celular %}
-            <div class="small text-muted mt-1"><i class="bi bi-telephone me-1"></i>{{ contrato.cliente.celular }}</div>
+            <div class="small text-muted mt-1"><i class="bi bi-telephone me-1"></i>{{ contrato.cliente.celular|telefone }}</div>
             {% endif %}
           </div>
           <div class="col-md-6">
@@ -192,7 +208,7 @@
               </div>
               <div class="col-4">
                 <div class="text-muted" style="font-size:11px">KM</div>
-                <div class="fw-semibold small text-mono">{{ contrato.km_saida|floatformat:0 }}</div>
+                <div class="fw-semibold small text-mono">{{ contrato.km_saida|km }}</div>
               </div>
               <div class="col-4">
                 <div class="text-muted" style="font-size:11px">Combustível</div>
@@ -219,7 +235,7 @@
               </div>
               <div class="col-4">
                 <div class="text-muted" style="font-size:11px">KM</div>
-                <div class="fw-semibold small text-mono">{{ contrato.km_devolucao|floatformat:0 }}</div>
+                <div class="fw-semibold small text-mono">{{ contrato.km_devolucao|km }}</div>
               </div>
               <div class="col-4">
                 <div class="text-muted" style="font-size:11px">Combustível</div>
@@ -248,7 +264,7 @@
             </div>
             <div class="col-3">
               <div class="text-muted">KM excedente</div>
-              <div class="fw-bold text-warning">{{ contrato.km_excedente }}</div>
+              <div class="fw-bold text-warning">{{ contrato.km_excedente|km }}</div>
             </div>
             <div class="col-3">
               <div class="text-muted">Total locação</div>
@@ -269,7 +285,7 @@
         <span class="badge bg-light text-dark border">{{ parcelas|length }} parcela{{ parcelas|length|pluralize:"s" }}</span>
       </div>
       <div class="table-responsive">
-        <table class="table mb-0">
+        <table class="tabela-cartoes table mb-0">
           <thead>
             <tr>
               <th>Nº</th><th>Tipo</th><th>Origem</th><th>Vencimento</th>
@@ -279,8 +295,8 @@
           <tbody>
             {% for p in parcelas %}
             <tr {% if p.em_atraso %}style="background:#fceceb"{% elif p.situacao == 'pago' %}style="background:#eafaf0"{% elif p.tipo == 'acerto' and p.situacao == 'pendente' %}style="background:#fdf6e0"{% endif %}>
-              <td class="text-muted small">{{ p.numero }}</td>
-              <td class="small">
+              <td class="cartao-titulo text-muted small"><span class="d-md-none fw-semibold text-body">Parcela </span>{{ p.numero }}</td>
+              <td data-rotulo="Tipo" class="small">
                 {% if p.tipo == 'acerto' or p.tipo == 'multa' %}
                 <span class="fw-semibold" style="color:#6b4f08">{{ p.get_tipo_display }}</span>
                 {% if p.observacoes %}
@@ -290,7 +306,7 @@
                 {{ p.get_tipo_display }}
                 {% endif %}
               </td>
-              <td class="small">
+              <td data-rotulo="Origem" class="small">
                 {% if p.tipo == 'acerto' %}
                 <span class="badge" style="background:#fdf6e0; color:#6b4f08; border:1px solid #f0cfa0">Acerto</span>
                 {% elif p.origem == 'prorrogacao' %}
@@ -299,12 +315,12 @@
                 <span class="text-muted">Original</span>
                 {% endif %}
               </td>
-              <td class="small {% if p.em_atraso %}text-danger fw-semibold{% endif %}">
+              <td data-rotulo="Vencimento" class="small {% if p.em_atraso %}text-danger fw-semibold{% endif %}">
                 {{ p.data_vencimento|date:"d/m/Y" }}
                 {% if p.em_atraso %}<span class="badge bg-danger ms-1">{{ p.dias_atraso }}d atraso</span>{% endif %}
               </td>
-              <td class="text-end fw-semibold {% if p.tipo == 'acerto' and p.situacao != 'pago' %}text-warning{% endif %}">{{ p.valor|brl }}</td>
-              <td>
+              <td data-rotulo="Valor" class="text-end fw-semibold {% if p.tipo == 'acerto' and p.situacao != 'pago' %}text-warning{% endif %}">{{ p.valor|brl }}</td>
+              <td data-rotulo="Situação">
                 {% if p.situacao == 'pago' %}
                 <span class="badge bg-success">Pago</span>
                 {% elif p.em_atraso %}
@@ -315,12 +331,12 @@
                 <span class="badge bg-warning text-dark">Pendente</span>
                 {% endif %}
               </td>
-              <td class="text-end">
+              <td class="text-end {% if p.situacao == 'pendente' or p.situacao == 'em_atraso' %}cartao-acoes{% elif p.situacao != 'pago' %}cartao-ocultar{% endif %}"{% if p.situacao == 'pago' %} data-rotulo="Pago em"{% endif %}>
                 {% if p.situacao == 'pendente' or p.situacao == 'em_atraso' %}
                 {% include 'financeiro/partials/acoes_pix_parcela.html' with parcela=p %}
-                <button class="btn btn-sm btn-outline-success"
+                <button class="btn btn-sm btn-outline-success" title="Registrar recebimento"
                   onclick="abrirPagamentoParcela({{ p.pk }}, '{{ p.valor|floatformat:2 }}', '{{ p.rotulo }}', '{{ p.valor_corrigido|floatformat:2 }}')">
-                  <i class="bi bi-cash"></i>
+                  <i class="bi bi-cash me-1" aria-hidden="true"></i>Receber
                 </button>
                 {% elif p.situacao == 'pago' %}
                 <span class="small text-muted">{{ p.data_pagamento|date:"d/m/Y" }}</span>
@@ -372,14 +388,14 @@
                   title="Registrar caução, multa ou outros recebimentos avulsos (avaria usa o botão Marcar como Paga na avaria)">
             <i class="bi bi-plus-lg me-1"></i>Caução / Multa / Outros
           </button>
-          <a href="{% url 'contratos:pagamentos' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Ver histórico completo">
+          <a href="{% url 'contratos:pagamentos' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Ver histórico completo" aria-label="Ver histórico completo">
             <i class="bi bi-list-ul"></i>
           </a>
         </div>
       </div>
       {% if pagamentos %}
       <div class="table-responsive">
-        <table class="table table-hover mb-0">
+        <table class="tabela-cartoes table table-hover mb-0">
           <thead>
             <tr>
               <th>Data</th><th>Referente a</th><th>Forma</th><th class="text-end">Valor</th>
@@ -388,8 +404,8 @@
           <tbody>
             {% for pag in pagamentos %}
             <tr>
-              <td class="text-muted small">{{ pag.data_pagamento|date:"d/m/Y H:i" }}</td>
-              <td>
+              <td data-rotulo="Data" class="text-muted small">{{ pag.data_pagamento|date:"d/m/Y H:i" }}</td>
+              <td data-rotulo="Referente a">
                 <span class="badge
                   {% if pag.tipo == 'locacao' %}bg-primary
                   {% elif pag.tipo == 'caucao' %}bg-info text-dark
@@ -400,11 +416,11 @@
                 </span>
                 {% if pag.observacoes %}<span class="small text-muted ms-1">{{ pag.observacoes|truncatechars:30 }}</span>{% endif %}
               </td>
-              <td class="small text-muted">
+              <td data-rotulo="Forma" class="small text-muted">
                 <i class="bi {% if pag.forma_pagamento == 'pix' %}bi-qr-code{% elif pag.forma_pagamento == 'dinheiro' %}bi-cash{% elif 'cartao' in pag.forma_pagamento %}bi-credit-card{% elif pag.forma_pagamento == 'transferencia' %}bi-bank{% else %}bi-receipt{% endif %} me-1"></i>
                 {{ pag.get_forma_pagamento_display }}
               </td>
-              <td class="text-end fw-semibold {% if pag.tipo == 'caucao' %}text-info{% else %}text-success{% endif %}">
+              <td data-rotulo="Valor" class="text-end fw-semibold {% if pag.tipo == 'caucao' %}text-info{% else %}text-success{% endif %}">
                 {{ pag.valor|brl }}
               </td>
             </tr>
@@ -499,7 +515,7 @@
         {% if contrato.valor_km_excedente_total or contrato.valor_dias_extras or contrato.valor_diferenca_combustivel %}
         <li class="list-group-item small px-3 py-2 text-muted" style="font-size:11.5px; background:#f8fafc">
           Acerto:
-          {% if contrato.valor_km_excedente_total %}{{ contrato.km_excedente }} km × {{ contrato.valor_km_excedente|brl }} = {{ contrato.valor_km_excedente_total|brl }}{% endif %}
+          {% if contrato.valor_km_excedente_total %}{{ contrato.km_excedente|km }} × {{ contrato.valor_km_excedente|brl }} = {{ contrato.valor_km_excedente_total|brl }}{% endif %}
           {% if contrato.valor_dias_extras %} · {{ contrato.dias_extras }} dia{{ contrato.dias_extras|pluralize:"s" }} extra{{ contrato.dias_extras|pluralize:"s" }} = {{ contrato.valor_dias_extras|brl }}{% endif %}
           {% if contrato.valor_diferenca_combustivel %} · combustível = {{ contrato.valor_diferenca_combustivel|brl }}{% endif %}
         </li>
@@ -538,7 +554,7 @@
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             Crédito do cliente
           </span>
-          <span class="fw-semibold" style="color:#6b4f08">{{ contrato.saldo_devedor|brl }}</span>
+          <span class="fw-semibold" style="color:#6b4f08">{{ contrato.saldo_devedor|absoluto|brl }}</span>
         </li>
         {% endif %}
         {% if contrato.total_caucao_coletado %}
@@ -570,7 +586,7 @@
         </li>
         <li class="list-group-item d-flex justify-content-between small px-3 py-2">
           <span class="text-muted">Franquia km/dia</span>
-          <span>{{ contrato.km_franquia_diaria }} km</span>
+          <span>{{ contrato.km_franquia_diaria|km }}</span>
         </li>
         <li class="list-group-item d-flex justify-content-between small px-3 py-2">
           <span class="text-muted">Km excedente</span>
@@ -593,11 +609,11 @@
         <span><i class="bi bi-plus-square me-2 text-primary"></i>Adicionais</span>
         <div class="d-flex gap-1">
           {% if contrato.situacao == 'aberto' or contrato.situacao == 'ativo' %}
-          <button type="button" class="btn btn-sm btn-outline-primary" @click="aberto = !aberto" title="Incluir adicional">
+          <button type="button" class="btn btn-sm btn-outline-primary" @click="aberto = !aberto" title="Incluir adicional" aria-label="Incluir adicional">
             <i class="bi" :class="aberto ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
           </button>
           {% endif %}
-          <a href="{% url 'contratos:adicionais' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Gerenciar todos">
+          <a href="{% url 'contratos:adicionais' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Gerenciar todos" aria-label="Gerenciar todos">
             <i class="bi bi-list-ul"></i>
           </a>
         </div>
@@ -657,10 +673,10 @@
       <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="bi bi-exclamation-diamond me-2 text-danger"></i>Avarias</span>
         <div class="d-flex gap-1">
-          <button type="button" class="btn btn-sm btn-outline-danger" @click="aberto = !aberto" title="Registrar avaria">
+          <button type="button" class="btn btn-sm btn-outline-danger" @click="aberto = !aberto" title="Registrar avaria" aria-label="Registrar avaria">
             <i class="bi" :class="aberto ? 'bi-dash-lg' : 'bi-plus-lg'"></i>
           </button>
-          <a href="{% url 'contratos:avarias' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Gerenciar todas">
+          <a href="{% url 'contratos:avarias' contrato.pk %}" class="btn btn-sm btn-outline-secondary" title="Gerenciar todas" aria-label="Gerenciar todas">
             <i class="bi bi-list-ul"></i>
           </a>
         </div>
@@ -829,7 +845,7 @@
                 <option value="dias">dias</option>
                 <option value="semanas">semanas</option>
               </select>
-              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="calcularNovaData()">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="calcularNovaData()" title="Calcular nova data" aria-label="Calcular nova data">
                 <i class="bi bi-calculator"></i>
               </button>
             </div>
@@ -929,8 +945,8 @@
             <span class="text-success fw-semibold">{{ contrato.total_pago|brl }}</span>
           </li>
           <li class="list-group-item d-flex justify-content-between px-0 {% if contrato.saldo_devedor > 0 %}text-danger{% else %}text-success{% endif %}">
-            <span class="fw-bold">{% if contrato.saldo_devedor > 0 %}Saldo pendente{% else %}Quitado{% endif %}</span>
-            <strong>{{ contrato.saldo_devedor|brl }}</strong>
+            <span class="fw-bold">{% if contrato.saldo_devedor > 0 %}Saldo pendente{% elif contrato.saldo_devedor < 0 %}Crédito do cliente{% else %}Quitado{% endif %}</span>
+            <strong>{{ contrato.saldo_devedor|absoluto|brl }}</strong>
           </li>
         </ul>
       </div>

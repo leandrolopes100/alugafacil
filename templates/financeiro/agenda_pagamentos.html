@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Agenda de Pagamentos{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:index' %}" class="text-decoration-none text-secondary">Financeiro</a></li>
@@ -55,7 +56,7 @@
       <div class="card-body py-3">
         <div style="font-size:22px; font-weight:700; color:#b3261e">{{ em_atraso|length }}</div>
         <div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase; letter-spacing:.05em">Em atraso</div>
-        {% if total_atraso %}<div style="font-size:13px; font-weight:600; color:#b3261e; margin-top:2px">R$ {{ total_atraso|floatformat:2 }}</div>{% endif %}
+        {% if total_atraso %}<div style="font-size:13px; font-weight:600; color:#b3261e; margin-top:2px">{{ total_atraso|brl }}</div>{% endif %}
       </div>
     </div>
   </div>
@@ -64,7 +65,7 @@
       <div class="card-body py-3">
         <div style="font-size:22px; font-weight:700; color:#b8860a">{{ esta_semana|length }}</div>
         <div style="font-size:12px; color:#64748b; font-weight:600; text-transform:uppercase; letter-spacing:.05em">Esta semana</div>
-        {% if total_semana %}<div style="font-size:13px; font-weight:600; color:#b8860a; margin-top:2px">R$ {{ total_semana|floatformat:2 }}</div>{% endif %}
+        {% if total_semana %}<div style="font-size:13px; font-weight:600; color:#b8860a; margin-top:2px">{{ total_semana|brl }}</div>{% endif %}
       </div>
     </div>
   </div>
@@ -117,7 +118,7 @@
   <div class="card-header" style="color:#6b1712">
     <i class="bi bi-exclamation-circle-fill" style="color:#b3261e"></i>
     Em Atraso — {{ em_atraso|length }} parcela{{ em_atraso|length|pluralize:"s" }}
-    <span class="ms-auto fw-bold" style="font-size:13px; color:#b3261e">R$ {{ total_atraso|floatformat:2 }}</span>
+    <span class="ms-auto fw-bold" style="font-size:13px; color:#b3261e">{{ total_atraso|brl }}</span>
   </div>
   <div class="table-responsive">
     <table class="table mb-0">
@@ -147,12 +148,12 @@
           </td>
           <td class="small text-danger fw-semibold">{{ p.data_vencimento|date:"d/m/Y" }}</td>
           <td><span class="badge bg-danger">{{ p.dias_atraso }}d</span></td>
-          <td class="text-end fw-bold text-danger">R$ {{ p.valor|floatformat:2 }}</td>
+          <td class="text-end fw-bold text-danger">{{ p.valor|brl }}</td>
           <td class="text-center">
             <form method="post" action="{% url 'financeiro:parcela-despesa-pagar' p.pk %}">
               {% csrf_token %}
               <button type="button" class="btn btn-sm btn-danger"
-                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', 'R$ {{ p.valor|floatformat:2 }}', 'success')">
+                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', '{{ p.valor|brl }}', 'success')">
                 <i class="bi bi-check-lg me-1"></i>Pagar
               </button>
             </form>
@@ -171,7 +172,7 @@
   <div class="card-header" style="color:#6b4f08">
     <i class="bi bi-calendar-week" style="color:#b8860a"></i>
     Esta Semana — {{ esta_semana|length }} parcela{{ esta_semana|length|pluralize:"s" }}
-    <span class="ms-auto fw-bold" style="font-size:13px; color:#b8860a">R$ {{ total_semana|floatformat:2 }}</span>
+    <span class="ms-auto fw-bold" style="font-size:13px; color:#b8860a">{{ total_semana|brl }}</span>
   </div>
   <div class="table-responsive">
     <table class="table mb-0">
@@ -203,12 +204,12 @@
             {{ p.data_vencimento|date:"d/m/Y" }}
             {% if p.data_vencimento == hoje %}<span class="badge bg-warning text-dark ms-1">Hoje</span>{% endif %}
           </td>
-          <td class="text-end fw-bold">R$ {{ p.valor|floatformat:2 }}</td>
+          <td class="text-end fw-bold">{{ p.valor|brl }}</td>
           <td class="text-center">
             <form method="post" action="{% url 'financeiro:parcela-despesa-pagar' p.pk %}">
               {% csrf_token %}
               <button type="button" class="btn btn-sm btn-warning text-dark"
-                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', 'R$ {{ p.valor|floatformat:2 }}', 'success')">
+                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', '{{ p.valor|brl }}', 'success')">
                 <i class="bi bi-check-lg me-1"></i>Pagar
               </button>
             </form>
@@ -253,12 +254,12 @@
             <span class="badge bg-light text-dark border">{{ p.numero }}/{{ p.despesa.numero_parcelas }}</span>
           </td>
           <td class="small text-muted">{{ p.data_vencimento|date:"d/m/Y" }}</td>
-          <td class="text-end text-muted">R$ {{ p.valor|floatformat:2 }}</td>
+          <td class="text-end text-muted">{{ p.valor|brl }}</td>
           <td class="text-center">
             <form method="post" action="{% url 'financeiro:parcela-despesa-pagar' p.pk %}">
               {% csrf_token %}
               <button type="button" class="btn btn-sm btn-outline-primary"
-                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', 'R$ {{ p.valor|floatformat:2 }}', 'success')">
+                      onclick="confirmarAcao(this, 'Pagar parcela {{ p.numero }}/{{ p.despesa.numero_parcelas }}?', '{{ p.valor|brl }}', 'success')">
                 <i class="bi bi-check-lg me-1"></i>Pagar
               </button>
             </form>

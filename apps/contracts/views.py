@@ -776,11 +776,14 @@ class ContratoCheckoutView(PermissaoRequeridaMixin, View):
         from django.shortcuts import render
         if checklist is None:
             checklist = _checklist_saida(contrato)
+        qtd_bloqueios = sum(1 for ok, _ in checklist if ok is False)
+        caucao_pendente = contrato.caucao_valor > 0 and contrato.caucao_situacao == 'pendente'
         return render(request, self.template_name, {
             'contrato': contrato,
             'form': form,
             'checklist': checklist,
-            'tem_bloqueios': any(ok is False for ok, _ in checklist),
+            'tem_bloqueios': qtd_bloqueios > 0,
+            'bloqueio_fora_do_form': qtd_bloqueios > (1 if caucao_pendente else 0),
             'tem_avisos': any(ok is None for ok, _ in checklist),
             'regra_saida': {
                 'tolerancia_minutos': int(contrato.tolerancia_devolucao().total_seconds() // 60),
@@ -1542,11 +1545,13 @@ class ContratoPDFView(PermissaoRequeridaMixin, View):
     def get(self, request, pk):
         from io import BytesIO
         from xhtml2pdf import pisa
+        from django.contrib.staticfiles import finders
         from django.template.loader import render_to_string
 
         contrato = get_object_or_404(Contrato, pk=pk)
         html = render_to_string('contracts/pdf_contrato.html', {
             'contrato': contrato,
+            'logo_caminho': finders.find('img/aluga-facil-logo.png'),
             'adicionais': contrato.adicionais.all(),
         }, request=request)
 

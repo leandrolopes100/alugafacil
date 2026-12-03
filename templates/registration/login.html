@@ -11,165 +11,135 @@
   <meta property="og:title" content="Aluga Fácil — Sistema de Gestão">
   <meta property="og:description" content="Do contrato à devolução, a frota toda em um só lugar: contratos, cobrança por Pix e WhatsApp, vistoria e acerto final.">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
-  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Aluga Fácil — Sistema de Gestão">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Aluga Fácil — Sistema de Gestão">
   <meta name="twitter:description" content="Do contrato à devolução, a frota toda em um só lugar: contratos, cobrança por Pix e WhatsApp, vistoria e acerto final.">
-  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}?v=2">
   <meta name="description" content="Do contrato à devolução, a frota toda em um só lugar: contratos, cobrança por Pix e WhatsApp, vistoria e acerto final.">
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
   <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
   <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/favicon-180.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&text=AlugF%C3%A1cil%20&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <style>
     :root {
-      --marinho: #1a1a2e;
-      --azul: #0d6efd;
-      --azul-escuro: #0b5ed7;
-      --azul-anel: rgba(13, 110, 253, .2);
-      --fundo: #f8f9fa;
-      --borda: #dee2e6;
-      --texto: #212529;
-      --texto-suave: #6c757d;
+      --marinho: #0F1E3D;
+      --marinho-escuro: #0a1630;
+      --anel: rgba(15, 30, 61, .18);
+      --fundo: #eef1f5;
+      --borda: #cfd5de;
+      --texto: #1f2937;
+      --texto-suave: #6b7280;
       --erro: #b3261e;
     }
-
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     html, body { height: 100%; }
-
     body {
       font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
       font-size: 14px;
       line-height: 1.5;
       color: var(--texto);
       background: var(--fundo);
+      border-top: 4px solid var(--marinho);
       -webkit-font-smoothing: antialiased;
     }
 
     .tela {
-      min-height: 100vh;
+      min-height: calc(100vh - 4px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 40px 16px 24px;
     }
-
     .caixa { width: 100%; max-width: 380px; }
-
-    .marca { margin-bottom: 20px; }
-    .marca-nome {
-      font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: .01em;
-      color: var(--marinho);
-    }
-    .marca-nome .marca-destaque { color: var(--azul); }
-    .marca-subtitulo { margin-top: 6px; font-size: 13px; color: var(--texto-suave); }
 
     .cartao {
       background: #fff;
-      border-radius: 10px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
-      border-top: 3px solid var(--marinho);
-      padding: 28px 28px 24px;
+      border: 1px solid #dde2e9;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(15, 30, 61, .06);
+      padding: 32px 30px 26px;
     }
-
-    .cartao-titulo { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+    .logo { display: block; width: 190px; height: auto; margin: 0 auto 26px; }
+    .cartao-titulo { font-size: 16px; font-weight: 600; color: var(--texto); margin-bottom: 18px; }
 
     .alerta {
       display: flex;
-      gap: 8px;
       align-items: flex-start;
-      margin-bottom: 18px;
-      padding: 10px 12px;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 9px 11px;
       border-radius: 6px;
       font-size: 13px;
+      line-height: 1.45;
     }
-    .alerta i { line-height: 1.4; }
-    .alerta-erro { background: #fceceb; color: #6b1712; border: 1px solid #efc7c3; }
-    .alerta-info { background: #eef5fa; color: #1c3d52; border: 1px solid #c9dceb; }
+    .alerta i { margin-top: 1px; }
+    .alerta-erro { background: #fdecea; border: 1px solid #f3c4bf; color: var(--erro); }
+    .alerta-info { background: #eef2f8; border: 1px solid #d3dbe8; color: var(--marinho); }
 
-    .campo + .campo { margin-top: 16px; }
-    .campo-rotulo { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; color: #495057; }
+    .campo { margin-bottom: 14px; }
+    .campo-rotulo { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 500; color: #374151; }
     .campo-caixa { position: relative; }
     .campo-entrada {
       width: 100%;
-      height: 42px;
+      height: 40px;
       padding: 0 12px;
       border: 1px solid var(--borda);
       border-radius: 6px;
       background: #fff;
       font: inherit;
-      font-size: 15px;
       color: var(--texto);
       transition: border-color .15s, box-shadow .15s;
     }
-    .campo-entrada:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-anel); }
+    .campo-entrada.com-botao { padding-right: 42px; }
+    .campo-entrada:focus { outline: none; border-color: var(--marinho); box-shadow: 0 0 0 3px var(--anel); }
     .campo-entrada[aria-invalid="true"] { border-color: var(--erro); }
-    .campo-entrada.com-botao { padding-right: 46px; }
-
     .ver-senha {
       position: absolute;
       right: 3px;
       top: 50%;
       transform: translateY(-50%);
-      width: 38px;
-      height: 36px;
-      display: grid;
-      place-items: center;
+      width: 34px;
+      height: 34px;
       border: 0;
       border-radius: 5px;
       background: transparent;
       color: var(--texto-suave);
-      font-size: 17px;
       cursor: pointer;
     }
-    .ver-senha:hover { background: #f1f3f5; color: var(--texto); }
-    .ver-senha:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
-
-    .caps {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: #6b4f08;
-    }
+    .ver-senha:hover { background: #f3f4f6; color: var(--texto); }
+    .ver-senha:focus-visible { outline: 3px solid var(--anel); }
+    .caps { display: none; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: #92400e; }
     .caps.ativo { display: flex; }
 
     .botao-entrar {
-      width: 100%;
-      height: 42px;
-      margin-top: 22px;
-      display: inline-flex;
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
+      width: 100%;
+      height: 40px;
+      margin-top: 6px;
       border: 0;
       border-radius: 6px;
-      background: var(--azul);
+      background: var(--marinho);
       color: #fff;
       font: inherit;
-      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       transition: background .15s;
     }
-    .botao-entrar:hover { background: var(--azul-escuro); }
-    .botao-entrar:focus-visible { outline: 3px solid var(--azul-anel); outline-offset: 2px; }
-    .botao-entrar[disabled] { cursor: progress; background: var(--azul-escuro); }
+    .botao-entrar:hover { background: var(--marinho-escuro); }
+    .botao-entrar:focus-visible { outline: 3px solid var(--anel); outline-offset: 2px; }
+    .botao-entrar[disabled] { opacity: .85; cursor: wait; }
     .giro {
       display: none;
       width: 15px;
@@ -182,12 +152,18 @@
     .botao-entrar[disabled] .giro { display: inline-block; }
     @keyframes girar { to { transform: rotate(360deg); } }
 
-    .ajuda { margin-top: 16px; font-size: 12.5px; color: var(--texto-suave); text-align: center; }
+    .ajuda { margin-top: 16px; padding-top: 14px; border-top: 1px solid #eef0f3; font-size: 12.5px; color: var(--texto-suave); text-align: center; }
 
-    .assinatura-lopsystem { display: flex; align-items: center; justify-content: center; gap: .55rem; margin-top: 28px; font-size: 12px; color: #8a919b; text-decoration: none; transition: color .15s ease; }
-    .assinatura-lopsystem img { height: 20px; width: auto; display: block; opacity: .85; transition: opacity .15s ease; }
+    .rodape { margin-top: 22px; text-align: center; font-size: 12px; color: #8a919b; }
+    .assinatura-lopsystem { display: inline-flex; align-items: center; gap: .45rem; margin-top: 6px; color: #8a919b; text-decoration: none; transition: color .15s ease; }
+    .assinatura-lopsystem img { height: 17px; width: auto; display: block; opacity: .8; transition: opacity .15s ease; }
     .assinatura-lopsystem:hover, .assinatura-lopsystem:focus-visible { color: var(--texto-suave); }
     .assinatura-lopsystem:hover img, .assinatura-lopsystem:focus-visible img { opacity: 1; }
+
+    @media (max-width: 480px) {
+      .tela { justify-content: flex-start; padding-top: 32px; }
+      .cartao { padding: 26px 20px 22px; }
+    }
 
     @media (prefers-reduced-motion: reduce) {
       .giro { animation: none; }
@@ -198,13 +174,9 @@
 
 <main class="tela">
   <div class="caixa">
-    <div class="marca">
-      <div class="marca-nome">Aluga <span class="marca-destaque">Fácil</span></div>
-      <div class="marca-subtitulo">Sistema de Gestão</div>
-    </div>
-
     <div class="cartao">
-      <h1 class="cartao-titulo">Entrar</h1>
+      <img src="{% static 'img/aluga-facil-logo.svg' %}" alt="Aluga Fácil — Sistema de Gestão" class="logo" width="190" height="60">
+      <h1 class="cartao-titulo">Acesse sua conta</h1>
 
       {% if form.non_field_errors %}
       <div class="alerta alerta-erro" role="alert">
@@ -229,12 +201,14 @@
 
         <div class="campo">
           <label for="id_username" class="campo-rotulo">Usuário</label>
+          <div class="campo-caixa">
           <input type="text" name="username" id="id_username" class="campo-entrada"
                  value="{{ form.username.value|default:'' }}"
                  autocomplete="username" autocapitalize="none"
                  spellcheck="false" required maxlength="150"
                  {% if form.errors %}aria-invalid="true"{% endif %}
                  {% if not form.username.value %}autofocus{% endif %}>
+          </div>
         </div>
 
         <div class="campo">
@@ -264,10 +238,13 @@
       <p class="ajuda">Esqueceu a senha? Fale com o administrador do sistema.</p>
     </div>
 
-    <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="assinatura-lopsystem">
-      Desenvolvido por
-      <img src="{% static 'img/lopsystem.svg' %}" alt="LopSystem" width="122" height="20">
-    </a>
+    <div class="rodape">
+      <div>© {% now "Y" %} Aluga Fácil · Sistema de Gestão</div>
+      <a href="https://lopsystem.com.br" target="_blank" rel="noopener" class="assinatura-lopsystem">
+        Desenvolvido por
+        <img src="{% static 'img/lopsystem.svg' %}" alt="LopSystem" width="103" height="17">
+      </a>
+    </div>
   </div>
 </main>
 

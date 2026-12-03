@@ -71,7 +71,7 @@
               <td style="color:#94a3b8; font-weight:700; font-size:12px">{{ forloop.counter }}</td>
               <td>
                 <div style="font-weight:600; color:#0f172a">{{ c.nome_exibicao }}</div>
-                <div class="text-mono" style="font-size:11px; color:#94a3b8">{{ c.documento }}</div>
+                <div class="text-mono" style="font-size:11px; color:#94a3b8">{{ c.documento|documento }}</div>
               </td>
               <td>
                 <span class="status-badge status-{% if c.cliente__tipo == 'pj' %}info{% else %}primary{% endif %}">

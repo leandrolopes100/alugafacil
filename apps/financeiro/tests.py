@@ -800,6 +800,33 @@ class ReguaCobrancaTests(FinanceiroTestBase):
         self.assertContains(resposta, reverse('clientes:editar', args=[self.cliente.pk]))
         self.assertNotContains(resposta, 'https://wa.me/')
 
+    def test_em_atraso_nao_repete_o_que_esta_em_a_contatar_hoje(self):
+        self.entrar()
+        na_regua = self.criar_parcela(3, situacao='em_atraso')
+        fora_da_regua = self.criar_parcela(5, numero=3, situacao='em_atraso')
+
+        contexto = self.client.get(reverse('financeiro:agenda')).context
+
+        self.assertEqual([i['parcela'] for i in contexto['a_contatar']], [fora_da_regua, na_regua])
+        NotificacaoCobranca.objects.create(
+            parcela=fora_da_regua, canal='whatsapp', etapa='d_mais_3', valor=fora_da_regua.valor,
+            enviado_em=timezone.now() - timedelta(days=2),
+        )
+        contexto = self.client.get(reverse('financeiro:agenda')).context
+
+        self.assertEqual([i['parcela'] for i in contexto['a_contatar']], [na_regua])
+        self.assertEqual(contexto['em_atraso_restantes'], [fora_da_regua])
+        self.assertEqual(len(contexto['em_atraso']), 2)
+
+    def test_a_contatar_mostra_dias_reais_de_atraso_e_a_mensagem_da_regua(self):
+        self.entrar()
+        self.criar_parcela(12, situacao='em_atraso')
+
+        resposta = self.client.get(reverse('financeiro:agenda'))
+
+        self.assertContains(resposta, '12 dias de atraso')
+        self.assertContains(resposta, 'mensagem: 7 dias')
+
     def test_registrar_cobranca_grava_uma_vez_por_etapa(self):
         usuario = self.entrar()
         parcela = self.criar_parcela(3, situacao='em_atraso')
@@ -1007,6 +1034,15 @@ class VencidoIgualEmTodasAsTelasTests(FinanceiroTestBase):
         self.assertEqual(relatorio['total_vencido'], Decimal('700.00'))
         self.assertEqual(relatorio['total_a_vencer'], Decimal('700.00'))
         self.assertEqual(relatorio['vencidas'][0].dias_atraso_efetivo, 10)
+
+    def test_mesmo_vencido_com_multa_e_juros_nas_tres_telas(self):
+        contas = self.client.get(reverse('financeiro:contas-receber')).context['kpi_vencido_atualizado']
+        painel = self.client.get(reverse('financeiro:index')).context['total_vencido_atualizado']
+        relatorio = self.client.get(reverse('core:relatorio-inadimplencia')).context['total_vencido_atualizado']
+
+        self.assertGreater(painel, Decimal('700.00'))
+        self.assertEqual(painel, contas)
+        self.assertEqual(painel, relatorio)
 
 
 class ContasAPagarCompletoTests(FinanceiroTestBase):

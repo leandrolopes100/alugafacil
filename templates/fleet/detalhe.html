@@ -315,7 +315,7 @@
           </div>
           <div class="col-6 col-md-4">
             <div class="text-muted small">KM Atual</div>
-            <div class="fw-semibold">{{ veiculo.km_atual|floatformat:0 }} km</div>
+            <div class="fw-semibold">{{ veiculo.km_atual|km }}</div>
           </div>
           <div class="col-6 col-md-4">
             <div class="text-muted small">Grupo</div>
@@ -344,7 +344,7 @@
             {% for h in historico_km %}
             <tr>
               <td class="text-muted small">{{ h.data|date:"d/m/Y H:i" }}</td>
-              <td class="fw-semibold text-mono">{{ h.km|floatformat:0 }} km</td>
+              <td class="fw-semibold text-mono">{{ h.km|km }}</td>
               <td>
                 <span class="badge bg-secondary-subtle text-secondary border small">{{ h.get_origem_display }}</span>
               </td>

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Despesa — {{ despesa.descricao|truncatechars:40 }}{% endblock %}
 {% block breadcrumb %}
 <li class="breadcrumb-item"><a href="{% url 'financeiro:index' %}" class="text-decoration-none text-secondary">Financeiro</a></li>
@@ -53,21 +54,21 @@
   <div class="col-sm-4">
     <div class="card text-center py-3">
       <div class="text-muted small fw-semibold">Valor Total</div>
-      <div class="fw-bold fs-4 text-danger">R$ {{ despesa.valor|floatformat:2 }}</div>
+      <div class="fw-bold fs-4 text-danger">{{ despesa.valor|brl }}</div>
       <div class="text-muted small">{{ despesa.data_competencia|date:"d/m/Y" }}</div>
     </div>
   </div>
   <div class="col-sm-4">
     <div class="card text-center py-3 border-success border-opacity-50 bg-success bg-opacity-10">
       <div class="text-success small fw-semibold">Total Pago</div>
-      <div class="fw-bold fs-4 text-success">R$ {{ total_pago|floatformat:2 }}</div>
+      <div class="fw-bold fs-4 text-success">{{ total_pago|brl }}</div>
       <div class="text-muted small">{{ pagas }}/{{ despesa.numero_parcelas }} parcelas</div>
     </div>
   </div>
   <div class="col-sm-4">
     <div class="card text-center py-3 {% if total_pendente > 0 %}border-warning border-opacity-50 bg-warning bg-opacity-10{% else %}border-success border-opacity-50 bg-success bg-opacity-10{% endif %}">
       <div class="{% if total_pendente > 0 %}text-warning{% else %}text-success{% endif %} small fw-semibold">Saldo Pendente</div>
-      <div class="fw-bold fs-4 {% if total_pendente > 0 %}text-warning{% else %}text-success{% endif %}">R$ {{ total_pendente|floatformat:2 }}</div>
+      <div class="fw-bold fs-4 {% if total_pendente > 0 %}text-warning{% else %}text-success{% endif %}">{{ total_pendente|brl }}</div>
       <div class="text-muted small">{% if total_pendente == 0 %}Quitado ✓{% else %}{{ restantes }} parcelas restantes{% endif %}</div>
     </div>
   </div>
@@ -180,7 +181,7 @@
             <span class="badge bg-danger-subtle text-danger border small ms-1">{{ parcela.dias_atraso }}d atraso</span>
             {% endif %}
           </td>
-          <td class="text-end fw-semibold">R$ {{ parcela.valor|floatformat:2 }}</td>
+          <td class="text-end fw-semibold">{{ parcela.valor|brl }}</td>
           <td class="text-center">
             {% if parcela.situacao == 'pago' %}
             <span class="badge bg-success-subtle text-success border">
@@ -203,7 +204,7 @@
             <form method="post" action="{% url 'financeiro:parcela-despesa-pagar' parcela.pk %}">
               {% csrf_token %}
               <button type="button" class="btn btn-sm btn-success" title="Marcar como pago"
-                      onclick="confirmarAcao(this, 'Pagar parcela {{ parcela.numero }}/{{ despesa.numero_parcelas }}?', 'R$ {{ parcela.valor|floatformat:2 }}', 'success')">
+                      onclick="confirmarAcao(this, 'Pagar parcela {{ parcela.numero }}/{{ despesa.numero_parcelas }}?', '{{ parcela.valor|brl }}', 'success')">
                 <i class="bi bi-check-lg"></i>
               </button>
             </form>
@@ -231,7 +232,7 @@
         <tr>
           {% if restantes > 0 %}<td></td>{% endif %}
           <td colspan="2" class="fw-semibold small text-muted">Total</td>
-          <td class="text-end fw-bold">R$ {{ despesa.valor|floatformat:2 }}</td>
+          <td class="text-end fw-bold">{{ despesa.valor|brl }}</td>
           <td colspan="3"></td>
         </tr>
       </tfoot>
@@ -254,7 +255,7 @@
           <dd class="col-sm-8">{{ despesa.get_categoria_display }}</dd>
 
           <dt class="col-sm-4 text-muted small">Valor</dt>
-          <dd class="col-sm-8 fw-bold text-danger fs-5">R$ {{ despesa.valor|floatformat:2 }}</dd>
+          <dd class="col-sm-8 fw-bold text-danger fs-5">{{ despesa.valor|brl }}</dd>
 
           <dt class="col-sm-4 text-muted small">Competência</dt>
           <dd class="col-sm-8">{{ despesa.data_competencia|date:"d/m/Y" }}</dd>

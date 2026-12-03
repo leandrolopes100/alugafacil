@@ -124,10 +124,14 @@ class AgendaCobrancasView(PermissaoRequeridaMixin, View):
             .order_by('criado_em')
         )
 
+        a_contatar = self._a_contatar(request, pendentes, hoje)
+        ids_a_contatar = {item['parcela'].pk for item in a_contatar}
+
         return render(request, self.template_name, {
             'avarias_a_cobrar': avarias_a_cobrar,
-            'a_contatar': self._a_contatar(request, pendentes, hoje),
+            'a_contatar': a_contatar,
             'em_atraso': em_atraso,
+            'em_atraso_restantes': [p for p in em_atraso if p.pk not in ids_a_contatar],
             'esta_semana': esta_semana,
             'proximas': proximas,
             'hoje': hoje,
@@ -136,6 +140,14 @@ class AgendaCobrancasView(PermissaoRequeridaMixin, View):
             'total_semana': sum(p.valor_corrigido for p in esta_semana),
         })
 
+
+    MENSAGEM_DA_ETAPA = {
+        'd_menos_1': 'véspera',
+        'd0': 'dia do vencimento',
+        'd_mais_1': '1 dia',
+        'd_mais_3': '3 dias',
+        'd_mais_7': '7 dias',
+    }
 
     def _a_contatar(self, request, pendentes, hoje):
         from urllib.parse import quote
@@ -155,6 +167,7 @@ class AgendaCobrancasView(PermissaoRequeridaMixin, View):
                 'parcela': parcela,
                 'etapa': etapa,
                 'etapa_rotulo': dict(NotificacaoCobranca.ETAPA)[etapa],
+                'mensagem_rotulo': self.MENSAGEM_DA_ETAPA[etapa],
                 'enviada': enviada,
                 'link_whatsapp': link_whatsapp,
             })
@@ -208,6 +221,7 @@ class IndexFinanceiroView(PermissaoRequeridaMixin, View):
         abertas = resumo['abertas']
         total_receber = resumo['total_aberto']
         total_vencido = resumo['total_vencido']
+        total_vencido_atualizado = resumo['total_vencido_atualizado']
 
         total_recebido_mes = PagamentoContrato.objects.receita().filter(
             data_pagamento__year=hoje.year,
@@ -264,6 +278,7 @@ class IndexFinanceiroView(PermissaoRequeridaMixin, View):
         return render(request, self.template_name, {
             'total_receber': total_receber,
             'total_vencido': total_vencido,
+            'total_vencido_atualizado': total_vencido_atualizado,
             'total_recebido_mes': total_recebido_mes,
             'por_situacao': por_situacao,
             'aging': aging,

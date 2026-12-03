@@ -97,7 +97,7 @@
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9">
           <span style="font-size:12px; color:#64748b">{{ veiculo.grupo.nome }}</span>
-          <span style="font-size:12px; color:#94a3b8"><i class="bi bi-speedometer2 me-1"></i>{{ veiculo.km_atual|floatformat:0 }} km</span>
+          <span style="font-size:12px; color:#94a3b8"><i class="bi bi-speedometer2 me-1"></i>{{ veiculo.km_atual|km }}</span>
         </div>
       </div>
 
@@ -108,20 +108,10 @@
           <i class="bi bi-eye"></i> Ver
         </a>
         <a href="{% url 'frota:editar' veiculo.pk %}"
-           style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; font-size:12px; font-weight:600; color:#475569; text-decoration:none; {% if veiculo.situacao == 'disponivel' or veiculo.situacao == 'inativo' %}border-right:1px solid #f1f5f9;{% endif %} transition:background .15s"
+           style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; font-size:12px; font-weight:600; color:#475569; text-decoration:none; transition:background .15s"
            onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background=''">
           <i class="bi bi-pencil"></i> Editar
         </a>
-        {% if veiculo.situacao == 'disponivel' or veiculo.situacao == 'inativo' %}
-        <button type="button"
-          data-excluir-url="{% url 'frota:excluir' veiculo.pk %}"
-          data-excluir-nome="{{ veiculo.marca }} {{ veiculo.modelo }} — {{ veiculo.placa }}"
-          onclick="abrirModalExcluir(this)"
-          style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; font-size:12px; font-weight:600; color:#b3261e; background:none; border:none; cursor:pointer; transition:background .15s"
-          onmouseover="this.style.background='#fceceb'" onmouseout="this.style.background=''">
-          <i class="bi bi-trash"></i> Excluir
-        </button>
-        {% endif %}
       </div>
     </div>
   </div>
@@ -158,47 +148,5 @@
 </nav>
 {% endif %}
 
-<!-- Modal de confirmação de exclusão -->
-<div class="modal fade" id="modalExcluirVeiculo" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" style="max-width:420px">
-    <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 20px 40px rgba(0,0,0,.15)">
-      <div class="modal-header border-0 pb-0 pt-4 px-4">
-        <div style="width:48px; height:48px; background:#fceceb; border-radius:12px; display:flex; align-items:center; justify-content:center; margin-right:12px; flex-shrink:0">
-          <i class="bi bi-trash" style="color:#b3261e; font-size:22px"></i>
-        </div>
-        <div>
-          <h5 class="modal-title fw-bold mb-0" style="font-size:16px">Excluir veículo?</h5>
-          <p class="text-muted mb-0" style="font-size:12.5px">Esta ação não pode ser desfeita.</p>
-        </div>
-        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body px-4 py-3">
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px">
-          <span style="font-size:13.5px; font-weight:600; color:#0f172a" id="modalVeiculoNome">—</span>
-        </div>
-        <p class="text-muted mt-3 mb-0" style="font-size:12.5px">
-          <i class="bi bi-info-circle me-1"></i>Veículos com contratos vinculados não podem ser excluídos.
-        </p>
-      </div>
-      <div class="modal-footer border-0 pt-0 pb-4 px-4 gap-2">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <form id="formExcluirVeiculo" method="post">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Excluir veículo</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-
 {% endblock %}
 
-{% block extra_scripts %}
-<script>
-function abrirModalExcluir(btn) {
-  document.getElementById('modalVeiculoNome').textContent = btn.dataset.excluirNome;
-  document.getElementById('formExcluirVeiculo').action = btn.dataset.excluirUrl;
-  new bootstrap.Modal(document.getElementById('modalExcluirVeiculo')).show();
-}
-</script>
-{% endblock %}

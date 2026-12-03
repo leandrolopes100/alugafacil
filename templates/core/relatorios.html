@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Relatórios — {{ mes_nome }} {{ ano }}{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item active">Relatórios</li>{% endblock %}
 
@@ -30,7 +31,7 @@
   <div class="col-6 col-lg-3">
     <div class="card kpi-card text-center py-3 border-success border-opacity-50 bg-success bg-opacity-10">
       <div class="kpi-label text-success">Receita do Mês</div>
-      <div class="kpi-value text-success fs-3 fw-bold mt-1">R$ {{ receita_total|floatformat:2 }}</div>
+      <div class="kpi-value text-success fs-3 fw-bold mt-1">{{ receita_total|brl }}</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
@@ -42,7 +43,7 @@
   <div class="col-6 col-lg-3">
     <div class="card kpi-card text-center py-3">
       <div class="kpi-label text-muted">Ticket Médio</div>
-      <div class="kpi-value fs-3 fw-bold mt-1">R$ {{ ticket_medio|floatformat:2 }}</div>
+      <div class="kpi-value fs-3 fw-bold mt-1">{{ ticket_medio|brl }}</div>
     </div>
   </div>
   <div class="col-6 col-lg-3">
@@ -88,7 +89,7 @@
                 </div>
               </td>
               <td class="text-end fw-semibold {% if d.receita > 0 %}text-success{% else %}text-muted{% endif %}">
-                R$ {{ d.receita|floatformat:2 }}
+                {{ d.receita|brl }}
               </td>
             </tr>
             {% empty %}

@@ -125,6 +125,7 @@ class ContratoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['forma_cobranca'].required = True
+        self.fields['cliente'].empty_label = '— Selecione um cliente —'
         # Inclui todos os veículos no queryset para que a validação server-side
         # funcione mesmo em POSTs diretos; o filtro visual é feito no template.
         self.fields['veiculo'].queryset = Veiculo.objects.select_related('grupo').order_by('marca', 'modelo')
@@ -230,6 +231,7 @@ class CheckoutForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['combustivel_saida'].required = True
+        self.fields['combustivel_saida'].choices = [('', '— Selecione —')] + Contrato.COMBUSTIVEL
         self.fields['data_devolucao_prevista'].required = False
         # Dropdown visível quando caucao_situacao='pendente'
         choices_checkout = [
@@ -290,6 +292,7 @@ class CheckinForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['data_devolucao_real'].required = True
         self.fields['combustivel_devolucao'].required = True
+        self.fields['combustivel_devolucao'].choices = [('', '— Selecione —')] + Contrato.COMBUSTIVEL
         self.fields['motivo_encerramento'].required = self.motivo_sempre_obrigatorio
         self.fields['motivo_encerramento'].choices = (
             [('', '— selecione —')] + Contrato.MOTIVO_ENCERRAMENTO_ANTECIPADO

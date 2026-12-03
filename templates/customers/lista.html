@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load core_tags %}
 {% block titulo %}Clientes{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item active">Clientes</li>{% endblock %}
 
@@ -64,8 +65,8 @@
               </div>
             </div>
           </td>
-          <td class="text-mono" style="font-size:12.5px; color:#64748b">{{ cliente.documento|default:"—" }}</td>
-          <td style="font-size:13px; color:#64748b">{{ cliente.celular|default:cliente.telefone|default:"—" }}</td>
+          <td class="text-mono" style="font-size:12.5px; color:#64748b">{{ cliente.documento|documento|default:"—" }}</td>
+          <td style="font-size:13px; color:#64748b">{{ cliente.celular|default:cliente.telefone|telefone|default:"—" }}</td>
           <td style="font-size:13px; color:#64748b">{{ cliente.cidade|default:"—" }}{% if cliente.estado %}/{{ cliente.estado }}{% endif %}</td>
           <td>
             <span class="status-badge {% if cliente.situacao == 'ativo' %}status-success{% else %}status-danger{% endif %}">
