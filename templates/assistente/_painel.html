@@ -1,0 +1,196 @@
+{% load assistente_tags %}
+<style>
+  .page-content { padding-bottom: 88px; }
+
+  .alugaia-flutuante {
+    position: fixed; right: 24px; bottom: 24px; z-index: 1030;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  }
+  body.alugaia-aberto .alugaia-flutuante { display: none; }
+
+  .alugaia-botao {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--sidebar-bg); color: #fff;
+    border: 2px solid var(--primary-sobre-escuro);
+    padding: 8px 20px 8px 8px; border-radius: 999px;
+    font-size: 15px; font-weight: 600; letter-spacing: .01em;
+    box-shadow: 0 10px 24px rgba(15,30,61,.35), var(--shadow-md);
+    transition: background .15s, transform .15s, box-shadow .15s;
+  }
+  .alugaia-botao:hover { background: #18305f; transform: translateY(-2px); box-shadow: 0 14px 28px rgba(15,30,61,.42), var(--shadow-md); }
+  .alugaia-botao:focus-visible { outline: 3px solid var(--primary-ring); outline-offset: 3px; }
+  .alugaia-botao-icone {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--primary); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0;
+  }
+
+  .alugaia-dica {
+    position: relative; max-width: 270px; background: var(--surface); color: var(--text-primary);
+    border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+    padding: 10px 32px 10px 12px; font-size: 13px; line-height: 1.4;
+  }
+  .alugaia-dica strong { color: var(--primary); }
+  .alugaia-dica::after {
+    content: ''; position: absolute; right: 34px; bottom: -7px; width: 12px; height: 12px;
+    background: var(--surface); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    transform: rotate(45deg);
+  }
+  .alugaia-dica-fechar {
+    position: absolute; top: 6px; right: 6px; border: none; background: none; padding: 2px 4px;
+    color: var(--text-muted); font-size: 14px; line-height: 1;
+  }
+  .alugaia-dica-fechar:hover { color: var(--text-primary); }
+
+  @media (max-width: 575.98px) {
+    .alugaia-flutuante { right: 16px; bottom: 16px; }
+    .alugaia-botao { font-size: 14px; padding: 6px 16px 6px 6px; }
+    .alugaia-botao-icone { width: 34px; height: 34px; font-size: 17px; }
+    .alugaia-dica { max-width: 230px; }
+  }
+
+  #painelAssistente { width: 440px; max-width: 100vw; }
+  #painelAssistente .offcanvas-header { border-bottom: 1px solid var(--border); padding: 14px 18px; gap: 10px; }
+  .alugaia-icone { width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--primary-light);
+    color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .alugaia-nome { font-size: 15px; font-weight: 700; line-height: 1.2; margin: 0; }
+  .alugaia-sub { font-size: 12px; color: var(--text-muted); line-height: 1.2; }
+  .alugaia-etiqueta { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--warning-text); background: var(--warning-bg); border: 1px solid #f0cfa0; border-radius: 4px; padding: 1px 6px; }
+
+  #conversaAssistente { flex: 1; overflow-y: auto; padding: 16px 18px; background: var(--bg); }
+  .assist-pergunta { margin-left: auto; max-width: 85%; background: var(--primary); color: #fff;
+    padding: 8px 12px; border-radius: var(--radius-md) var(--radius-md) 2px var(--radius-md);
+    font-size: 13px; margin-bottom: 10px; width: fit-content; overflow-wrap: anywhere; }
+  .assist-autor { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 4px;
+    display: flex; align-items: center; gap: 5px; }
+  .assist-autor i { color: var(--primary); }
+  .assist-resposta { background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px var(--radius-md) var(--radius-md) var(--radius-md);
+    padding: 10px 12px; font-size: 13px; margin-bottom: 16px; }
+  .assist-resposta p { margin-bottom: 6px; }
+  .assist-resposta p:last-child, .assist-resposta ul:last-child { margin-bottom: 0; }
+  .assist-resposta ul { padding-left: 18px; margin-bottom: 6px; }
+  .assist-erro { background: var(--warning-bg); border-color: #f0cfa0; color: var(--warning-text); }
+  .assist-carregando { color: var(--text-muted); font-size: 12.5px; display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .assist-telas { border-top: 1px solid var(--border-light); margin-top: 8px; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .assist-telas a { font-size: 12px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text-secondary); text-decoration: none; }
+  .assist-telas a:hover { border-color: var(--primary); color: var(--primary); }
+  .assist-sugestao { font-size: 12.5px; text-align: left; }
+  #formAssistente { border-top: 1px solid var(--border); padding: 12px 18px; background: var(--surface); }
+  #formAssistente.htmx-request button[type=submit] { pointer-events: none; opacity: .6; }
+</style>
+
+<div class="alugaia-flutuante">
+  <div class="alugaia-dica" id="alugaiaDica" role="status" hidden>
+    <strong>Novo:</strong> tire dúvidas sobre cobranças, contas e frota com o AlugaIA.
+    <button type="button" class="alugaia-dica-fechar" id="alugaiaDicaFechar" aria-label="Fechar aviso">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+  <button type="button" class="alugaia-botao" data-bs-toggle="offcanvas" data-bs-target="#painelAssistente"
+          aria-controls="painelAssistente" title="Pergunte ao AlugaIA sobre cobranças, contas, resultado e frota">
+    <span class="alugaia-botao-icone"><i class="bi bi-robot"></i></span> Pergunte ao AlugaIA
+  </button>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="painelAssistente" aria-labelledby="tituloAssistente">
+  <div class="offcanvas-header">
+    <div class="alugaia-icone"><i class="bi bi-robot"></i></div>
+    <div class="me-auto">
+      <div class="d-flex align-items-center gap-2">
+        <h5 class="alugaia-nome" id="tituloAssistente">AlugaIA</h5>
+        <span class="alugaia-etiqueta">Em teste</span>
+      </div>
+      <div class="alugaia-sub">Assistente do Aluga Fácil</div>
+    </div>
+    <form hx-post="{% url 'assistente:limpar' %}" hx-target="#conversaAssistente">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Começar uma conversa nova">Limpar</button>
+    </form>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column p-0">
+    <div id="conversaAssistente">
+      {% for mensagem in alugaia_historico %}
+        {% if mensagem.papel == 'usuario' %}
+        <div class="assist-pergunta">{{ mensagem.texto }}</div>
+        {% else %}
+        <div class="assist-autor"><i class="bi bi-robot"></i> AlugaIA</div>
+        <div class="assist-resposta">{{ mensagem.texto|texto_assistente }}</div>
+        {% endif %}
+      {% empty %}
+        {% include 'assistente/_vazio.html' %}
+      {% endfor %}
+    </div>
+    <form id="formAssistente" hx-post="{% url 'assistente:perguntar' %}" hx-target="#conversaAssistente"
+          hx-swap="beforeend" hx-on::before-request="alugaiaPerguntou(this)" hx-on::after-request="alugaiaRespondeu(this, event)">
+      {% csrf_token %}
+      <div class="input-group">
+        <input type="text" name="pergunta" class="form-control" maxlength="500" autocomplete="off"
+               placeholder="Pergunte ao AlugaIA…" required>
+        <button type="submit" class="btn btn-primary" title="Enviar"><i class="bi bi-send-fill"></i></button>
+      </div>
+      <div class="text-muted mt-1" style="font-size:11px">Em teste: responde só com o banco de demonstração. Confira os números na tela indicada.</div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const painel = document.getElementById('painelAssistente');
+    const dica = document.getElementById('alugaiaDica');
+    const CHAVE_DICA = 'alugaia-dica-vista';
+    function dispensarDica() {
+      dica.hidden = true;
+      try { localStorage.setItem(CHAVE_DICA, '1'); } catch (e) {}
+    }
+    try { dica.hidden = localStorage.getItem(CHAVE_DICA) === '1'; } catch (e) { dica.hidden = false; }
+    document.getElementById('alugaiaDicaFechar').addEventListener('click', dispensarDica);
+    painel.addEventListener('show.bs.offcanvas', () => {
+      document.body.classList.add('alugaia-aberto');
+      dispensarDica();
+    });
+    painel.addEventListener('hidden.bs.offcanvas', () => document.body.classList.remove('alugaia-aberto'));
+    painel.addEventListener('shown.bs.offcanvas', () => {
+      alugaiaRolar();
+      painel.querySelector('input[name=pergunta]').focus();
+    });
+  })();
+
+  function alugaiaRolar() {
+    const conversa = document.getElementById('conversaAssistente');
+    conversa.scrollTop = conversa.scrollHeight;
+  }
+  function alugaiaPerguntou(form) {
+    const conversa = document.getElementById('conversaAssistente');
+    document.getElementById('assistenteVazio')?.remove();
+    const pergunta = document.createElement('div');
+    pergunta.className = 'assist-pergunta';
+    pergunta.textContent = form.querySelector('input[name=pergunta]').value;
+    const carregando = document.createElement('div');
+    carregando.className = 'assist-carregando';
+    carregando.id = 'alugaiaCarregando';
+    carregando.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> AlugaIA está consultando o sistema…';
+    conversa.append(pergunta, carregando);
+    alugaiaRolar();
+  }
+  function alugaiaRespondeu(form, evento) {
+    document.getElementById('alugaiaCarregando')?.remove();
+    if (!evento.detail.successful) {
+      const erro = document.createElement('div');
+      erro.className = 'assist-resposta assist-erro';
+      erro.textContent = 'Não foi possível falar com o AlugaIA. Verifique a conexão e tente de novo.';
+      document.getElementById('conversaAssistente').append(erro);
+    }
+    form.querySelector('input[name=pergunta]').value = '';
+    form.querySelector('input[name=pergunta]').focus();
+    alugaiaRolar();
+  }
+  function assistenteSugestao(botao) {
+    const form = document.getElementById('formAssistente');
+    form.querySelector('input[name=pergunta]').value = botao.textContent.trim();
+    htmx.trigger(form, 'submit');
+  }
+</script>

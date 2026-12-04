@@ -545,7 +545,7 @@ class RelatorioInadimplenciaView(PermissaoRequeridaMixin, View):
         })
 
         # Paginacao das contas vencidas
-        paginator = Paginator(sorted(vencidas, key=lambda x: -x.dias_atraso_efetivo), self.POR_PAGINA)
+        paginator = Paginator(vencidas, self.POR_PAGINA)
         page_obj = paginator.get_page(request.GET.get('page', 1))
 
         return render(request, self.template_name, {

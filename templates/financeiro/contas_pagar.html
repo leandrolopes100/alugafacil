@@ -485,7 +485,7 @@
         <tfoot class="table-light">
           <tr>
             <td colspan="5" class="fw-semibold small text-muted">
-              {{ parcelas|length }} parcela{{ parcelas|length|pluralize:"s" }}
+              {{ page_obj.paginator.count }} parcela{{ page_obj.paginator.count|pluralize:"s" }}{% if page_obj.has_other_pages %} · total de todas as páginas{% endif %}
             </td>
             <td class="text-end fw-bold">{{ total_listado|brl }}</td>
             <td colspan="2"></td>
@@ -504,6 +504,7 @@
     </div>
     {% endif %}
   </div>
+  {% include 'partials/paginacao.html' with rotulo='parcelas' %}
 
 </div><!-- /modo lista -->
 

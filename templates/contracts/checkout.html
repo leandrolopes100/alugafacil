@@ -108,6 +108,30 @@
         {% else %}
         <!-- Caução já pago: mantém o valor via hidden inputs -->
         <input type="hidden" name="caucao_situacao" value="{{ contrato.caucao_situacao }}">
+          {% if contrato.caucao_situacao == 'pago' and contrato.caucao_a_registrar > 0 %}
+          <div class="card mb-4" style="border-left:4px solid #b8860a">
+            <div class="card-header" style="background:#fdf6e0; color:#6b4f08">
+              <i class="bi bi-shield-lock me-2"></i>
+              Caução — {{ contrato.caucao_valor|brl }}
+              <span class="badge ms-2" style="background:#d6f0e0; color:#14532d; font-size:11px">Pago</span>
+            </div>
+            <div class="card-body">
+              <p class="small text-muted mb-3">
+                O caução está marcado como pago, mas o recebimento de {{ contrato.caucao_a_registrar|brl }} ainda não foi lançado no contrato.
+                Informe como o cliente pagou para registrar no financeiro.
+              </p>
+              <div class="row g-3">
+                <div class="col-md-6 {% if form.caucao_forma_pagamento.errors %}field-has-error{% endif %}">
+                  <label class="form-label fw-semibold small">Forma de Recebimento *</label>
+                  {{ form.caucao_forma_pagamento }}
+                  {% if form.caucao_forma_pagamento.errors %}
+                  <div class="field-err-msg"><i class="bi bi-exclamation-circle-fill"></i>{{ form.caucao_forma_pagamento.errors.0 }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
         {% endif %}
       {% endif %}
 

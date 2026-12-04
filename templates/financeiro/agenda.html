@@ -135,7 +135,7 @@
     <table class="table mb-0">
       <thead><tr><th>Cliente</th><th>Veículo</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th>Atraso</th><th class="text-end">Valor</th><th></th></tr></thead>
       <tbody>
-        {% for p in em_atraso_restantes %}
+        {% for p in pagina_atraso %}
         <tr style="background:var(--danger-bg)">
           <td class="fw-semibold small">{{ p.contrato.cliente.nome_exibicao }}</td>
           <td class="small text-muted text-mono">{{ p.contrato.veiculo.placa }}</td>
@@ -162,6 +162,7 @@
       </tbody>
     </table>
   </div>
+  <div class="px-3 pb-3">{% include 'partials/paginacao.html' with page_obj=pagina_atraso param='pg_atraso' rotulo='parcelas em atraso' %}</div>
 </div>
 {% endif %}
 
@@ -248,7 +249,7 @@
     <table class="table mb-0">
       <thead><tr><th>Cliente</th><th>Veículo</th><th>Contrato</th><th>Parcela</th><th>Vencimento</th><th class="text-end">Valor</th><th></th></tr></thead>
       <tbody>
-        {% for p in proximas %}
+        {% for p in pagina_proximas %}
         <tr>
           <td class="fw-semibold small">{{ p.contrato.cliente.nome_exibicao }}</td>
           <td class="small text-muted text-mono">{{ p.contrato.veiculo.placa }}</td>
@@ -271,6 +272,7 @@
       </tbody>
     </table>
   </div>
+  <div class="px-3 pb-3">{% include 'partials/paginacao.html' with page_obj=pagina_proximas param='pg_proximas' rotulo='parcelas' %}</div>
 </div>
 {% endif %}
 

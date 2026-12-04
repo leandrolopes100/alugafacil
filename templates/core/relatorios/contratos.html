@@ -101,7 +101,7 @@
         </tr>
       </thead>
       <tbody>
-        {% for c in contratos %}
+        {% for c in page_obj %}
         <tr>
           <td><a href="{% url 'contratos:detalhe' c.pk %}" class="table-link text-mono">{{ c.numero }}</a></td>
           <td style="font-size:13px; font-weight:500">{{ c.cliente.nome_exibicao }}</td>
@@ -130,6 +130,7 @@
     </table>
   </div>
 </div>
+{% include 'partials/paginacao.html' with rotulo='contratos' %}
 
 {% endblock %}
 

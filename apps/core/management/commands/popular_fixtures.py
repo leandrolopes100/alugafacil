@@ -35,10 +35,10 @@ class Command(BaseCommand):
                 'Nenhum usuario encontrado no banco. Crie um usuario antes de rodar este comando.'
             )
 
-        from apps.contracts.signals import contrato_post_save, pagamento_post_save
+        from apps.contracts.signals import contrato_post_save, lancamento_financeiro_alterado
         from apps.contracts.models import Contrato, PagamentoContrato
         post_save.disconnect(contrato_post_save, sender=Contrato)
-        post_save.disconnect(pagamento_post_save, sender=PagamentoContrato)
+        post_save.disconnect(lancamento_financeiro_alterado, sender=PagamentoContrato)
 
         try:
             self._criar_configuracao()
@@ -51,7 +51,7 @@ class Command(BaseCommand):
             self._criar_investidores()
         finally:
             post_save.connect(contrato_post_save, sender=Contrato)
-            post_save.connect(pagamento_post_save, sender=PagamentoContrato)
+            post_save.connect(lancamento_financeiro_alterado, sender=PagamentoContrato)
 
         self.stdout.write(self.style.SUCCESS('\n  Fixtures criadas com sucesso!'))
         self._imprimir_resumo()

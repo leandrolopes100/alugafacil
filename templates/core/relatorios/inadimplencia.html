@@ -112,7 +112,7 @@
         </tr>
       </thead>
       <tbody>
-        {% for conta in vencidas %}
+        {% for conta in page_obj %}
         <tr style="{% if conta.dias_atraso_efetivo > 60 %}background:#fceceb{% elif conta.dias_atraso_efetivo > 30 %}background:#fdf6e0{% endif %}">
           <td>
             <a href="{% url 'financeiro:conta-receber-detalhe' conta.pk %}" class="table-link text-mono">{{ conta.contrato.numero }}</a>
@@ -154,6 +154,7 @@
     </table>
   </div>
 </div>
+{% include 'partials/paginacao.html' with rotulo='contas vencidas' %}
 {% endif %}
 
 <!-- Contas a vencer -->

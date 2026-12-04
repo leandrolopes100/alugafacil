@@ -2606,6 +2606,43 @@ class CorrecoesFluxosContratoTests(AbertosTestBase):
         self.assertEqual(parcela.valor, Decimal('300.00'))
         self.assertEqual(parcela.pagamento_vinculado.valor, Decimal('300.00'))
 
+    def _cnh_valida(self):
+        CNHCliente.objects.create(
+            cliente=self.cliente, numero='12345678900', categoria='B',
+            validade=self.hoje + timedelta(days=365), principal=True,
+        )
+
+    def test_checkout_com_caucao_marcado_pago_no_cadastro_pede_a_forma_na_tela(self):
+        self._cnh_valida()
+        contrato = self.criar_contrato(caucao_valor=Decimal('1000'), caucao_situacao='pago')
+        url = reverse('contratos:checkout', args=[contrato.pk])
+        dados = {'km_saida': '0', 'combustivel_saida': 'cheio', 'obs_saida': '', 'caucao_situacao': 'pago'}
+
+        self.assertContains(self.client.get(url), 'name="caucao_forma_pagamento"')
+        resposta = self.client.post(url, dados)
+        self.assertContains(resposta, 'Informe a forma de recebimento do caução.')
+        self.assertEqual(self.recarregar(contrato).situacao, 'aberto')
+
+        self.client.post(url, {**dados, 'caucao_forma_pagamento': 'pix'})
+        contrato = self.recarregar(contrato)
+        self.assertEqual(contrato.situacao, 'ativo')
+        self.assertEqual(contrato.total_caucao_coletado, Decimal('1000.00'))
+        self.assertEqual(contrato.pagamentos.get(tipo='caucao').forma_pagamento, 'pix')
+
+    def test_checkout_com_caucao_ja_lancado_nao_pede_a_forma(self):
+        self._cnh_valida()
+        contrato = self.criar_contrato(caucao_valor=Decimal('500'), caucao_situacao='pago')
+        PagamentoContrato.objects.create(
+            contrato=contrato, tipo='caucao', forma_pagamento='pix', valor=Decimal('500.00'),
+        )
+        url = reverse('contratos:checkout', args=[contrato.pk])
+
+        self.assertNotContains(self.client.get(url), 'name="caucao_forma_pagamento"')
+        self.client.post(url, {'km_saida': '0', 'combustivel_saida': 'cheio', 'obs_saida': '', 'caucao_situacao': 'pago'})
+        contrato = self.recarregar(contrato)
+        self.assertEqual(contrato.situacao, 'ativo')
+        self.assertEqual(contrato.pagamentos.filter(tipo='caucao').count(), 1)
+
     def test_agenda_lista_avaria_cobrada_de_contrato_encerrado(self):
         from apps.contracts.models import AvariaContrato
         contrato = self.contrato_ativo(situacao='encerrado', data_devolucao_real=timezone.now())

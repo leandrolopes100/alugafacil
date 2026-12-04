@@ -473,6 +473,10 @@ class Contrato(models.Model):
         """Caução coletado (depósito — não entra no saldo devedor de locação)."""
         return self.pagamentos.filter(tipo='caucao').aggregate(s=Sum('valor'))['s'] or Decimal('0.00')
 
+    @property
+    def caucao_a_registrar(self):
+        return max((self.caucao_valor or Decimal('0.00')) - self.total_caucao_coletado, Decimal('0.00'))
+
     @cached_property
     def saldo_devedor(self):
         return self.total_geral - self.total_pago

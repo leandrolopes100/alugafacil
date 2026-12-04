@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     'apps.financeiro',
     'apps.manutencao',
     'apps.investidores',
+    'apps.assistente',
 ]
 
 MAINTENANCE_MODE = False
@@ -56,6 +57,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.core.context_processors.agenda_cobrancas',
+                'apps.assistente.context_processors.assistente',
             ],
         },
     },
@@ -68,9 +70,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': BASE_DIR / config('SQLITE_NOME', default='db.sqlite3'),
     }
 }
+
+# ─── Assistente virtual ──────────────────────────────────────────────────────
+
+GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
+ASSISTENTE_MODELO = config('ASSISTENTE_MODELO', default='')
+ASSISTENTE_SOMENTE_DEMO = config('ASSISTENTE_SOMENTE_DEMO', default=True, cast=bool)
 
 # ─── Autenticação ────────────────────────────────────────────────────────────
 

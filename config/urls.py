@@ -28,6 +28,7 @@ urlpatterns = [
     path('financeiro/', include(('apps.financeiro.urls', 'financeiro'))),
     path('manutencao/', include(('apps.manutencao.urls', 'manutencao'))),
     path('investidores/', include(('apps.investidores.urls', 'investidores'))),
+    path('assistente/', include(('apps.assistente.urls', 'assistente'))),
 ]
 
 if settings.DEBUG:

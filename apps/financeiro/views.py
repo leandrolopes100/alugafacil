@@ -2,6 +2,7 @@ import json
 from collections import defaultdict
 from decimal import Decimal
 from django.contrib import messages
+from django.core.paginator import Paginator
 from apps.core.mixins import PermissaoRequeridaMixin
 from django.db.models import Case, Count, Exists, IntegerField, OuterRef, Q, Sum, Value, When
 from django.db.models.functions import ExtractMonth
@@ -100,6 +101,7 @@ class CobrancaPublicaView(View):
 class AgendaCobrancasView(PermissaoRequeridaMixin, View):
     permissao = 'financeiro_acessar'
     template_name = 'financeiro/agenda.html'
+    POR_PAGINA = 20
 
     def get(self, request):
         hoje = timezone.localdate()
@@ -126,14 +128,17 @@ class AgendaCobrancasView(PermissaoRequeridaMixin, View):
 
         a_contatar = self._a_contatar(request, pendentes, hoje)
         ids_a_contatar = {item['parcela'].pk for item in a_contatar}
-
+        em_atraso_restantes = [p for p in em_atraso if p.pk not in ids_a_contatar]
+
         return render(request, self.template_name, {
             'avarias_a_cobrar': avarias_a_cobrar,
             'a_contatar': a_contatar,
             'em_atraso': em_atraso,
-            'em_atraso_restantes': [p for p in em_atraso if p.pk not in ids_a_contatar],
+            'em_atraso_restantes': em_atraso_restantes,
+            'pagina_atraso': Paginator(em_atraso_restantes, self.POR_PAGINA).get_page(request.GET.get('pg_atraso')),
             'esta_semana': esta_semana,
             'proximas': proximas,
+            'pagina_proximas': Paginator(proximas, self.POR_PAGINA).get_page(request.GET.get('pg_proximas')),
             'hoje': hoje,
             'formas_pagamento': ParcelaContrato.FORMAS_RECEBIMENTO,
             'total_atraso': sum(p.valor_corrigido for p in em_atraso),
@@ -566,8 +571,7 @@ class DespesaCreateView(PermissaoRequeridaMixin, View):
                 qs = qs.filter(data_competencia__year=ano_m, data_competencia__month=m)
             except (ValueError, AttributeError):
                 pass
-
-        from django.core.paginator import Paginator
+
         paginator = Paginator(qs, 30)
         page_obj = paginator.get_page(request.GET.get('page', 1))
 
@@ -824,9 +828,9 @@ class ContasPagarListView(PermissaoRequeridaMixin, View):
 
         if filtro_categoria:
             qs = qs.filter(despesa__categoria=filtro_categoria)
-
-        parcelas = list(qs)
-        total_listado = sum(p.valor for p in parcelas)
+
+        page_obj = Paginator(qs, 30).get_page(request.GET.get('page'))
+        total_listado = qs.aggregate(s=Sum('valor'))['s'] or Decimal('0.00')
 
         # ── KPIs globais ──
         a_pagar = resumo_contas_a_pagar(hoje)
@@ -838,6 +842,8 @@ class ContasPagarListView(PermissaoRequeridaMixin, View):
         tem_filtro = bool(
             filtro_situacao or filtro_categoria
             or (filtro_mes and filtro_mes != hoje.strftime('%Y-%m'))
+            or request.GET.get('modo') == 'lista'
+            or 'page' in request.GET
         )
 
         return render(request, self.template_name, {
@@ -850,7 +856,8 @@ class ContasPagarListView(PermissaoRequeridaMixin, View):
             'repasses_pendentes': a_pagar['repasses'],
             'total_semana': sum(p.valor for p in esta_semana_grupo),
             # Lista
-            'parcelas': parcelas,
+            'parcelas': page_obj,
+            'page_obj': page_obj,
             'total_listado': total_listado,
             # KPIs
             'kpi_em_atraso': kpi_em_atraso,

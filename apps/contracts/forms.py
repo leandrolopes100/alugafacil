@@ -259,8 +259,7 @@ class CheckoutForm(forms.ModelForm):
         cleaned = super().clean()
         situacao = cleaned.get('caucao_situacao')
         forma = cleaned.get('caucao_forma_pagamento')
-        caucao_valor = getattr(self.instance, 'caucao_valor', 0)
-        if caucao_valor and caucao_valor > 0 and situacao == 'pago' and not forma:
+        if situacao == 'pago' and not forma and self.instance.caucao_a_registrar > 0:
             self.add_error('caucao_forma_pagamento', 'Informe a forma de recebimento do caução.')
         return cleaned
 

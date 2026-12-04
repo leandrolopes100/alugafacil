@@ -9,6 +9,7 @@ __pycache__/
 
 # Banco
 db.sqlite3
+db_demo.sqlite3
 
 # Ambiente
 .env

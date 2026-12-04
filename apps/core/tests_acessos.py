@@ -65,6 +65,7 @@ SEM_PERMISSAO_POR_DESENHO = {
     ('apps.contracts.views', 'AssinaturaView'), ('apps.financeiro.views', 'CobrancaPublicaView'),
     ('django.contrib.auth.views', 'LoginView'), ('django.contrib.auth.views', 'LogoutView'),
     ('django.views.generic.base', 'RedirectView'),
+    ('apps.assistente.views', 'PerguntarView'), ('apps.assistente.views', 'LimparConversaView'),
 }
 
 

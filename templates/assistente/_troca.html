@@ -1,0 +1,14 @@
+{% load assistente_tags %}
+<div class="assist-autor"><i class="bi bi-robot"></i> AlugaIA</div>
+{% if erro %}
+<div class="assist-resposta assist-erro"><i class="bi bi-exclamation-triangle me-1"></i>{{ erro }}</div>
+{% else %}
+<div class="assist-resposta">
+  {{ resposta|texto_assistente }}
+  {% if telas %}
+  <div class="assist-telas">
+    {% for url, rotulo in telas %}<a href="{{ url }}"><i class="bi bi-box-arrow-up-right me-1"></i>{{ rotulo }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}

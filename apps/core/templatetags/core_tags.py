@@ -70,3 +70,20 @@ def telefone(value):
     if len(d) == 10:
         return f"({d[:2]}) {d[2:6]}-{d[6:]}"
     return value or ''
+
+
+@register.simple_tag(takes_context=True)
+def url_pagina(context, numero, param='page'):
+    """Querystring atual com só o número de página trocado: preserva os filtros."""
+    parametros = context['request'].GET.copy()
+    parametros[param] = numero
+    return f"?{parametros.urlencode()}"
+
+
+@register.simple_tag
+def paginas_visiveis(page_obj):
+    """Números de página ao redor da atual, com reticências (None) nos saltos."""
+    return [
+        None if n == page_obj.paginator.ELLIPSIS else n
+        for n in page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1)
+    ]
