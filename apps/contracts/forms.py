@@ -356,6 +356,41 @@ class EncerramentoAntecipadoForm(CheckinForm):
     motivo_sempre_obrigatorio = True
 
 
+class CorrecaoVeiculoForm(forms.Form):
+    veiculo = forms.ModelChoiceField(
+        label='Veículo correto', queryset=Veiculo.objects.none(),
+        widget=forms.Select(attrs={'class': FS}), empty_label='Selecione o veículo',
+    )
+    km_saida = forms.IntegerField(
+        label='KM de saída do veículo correto', min_value=0, required=False,
+        widget=forms.NumberInput(attrs={'class': FC}),
+    )
+    motivo = forms.CharField(
+        label='Motivo da correção', min_length=10, max_length=500,
+        widget=forms.Textarea(attrs={'class': FC, 'rows': 3,
+                                     'placeholder': 'Ex.: o cliente saiu com o Onix ABC1D23, mas foi lançado o HB20.'}),
+    )
+
+    def __init__(self, *args, contrato, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.contrato = contrato
+        self.fields['veiculo'].queryset = (
+            Veiculo.objects.filter(situacao='disponivel').exclude(pk=contrato.veiculo_id)
+            .select_related('grupo').order_by('placa')
+        )
+        if contrato.situacao == 'ativo':
+            self.fields['km_saida'].required = True
+        else:
+            del self.fields['km_saida']
+
+    def clean_veiculo(self):
+        veiculo = self.cleaned_data['veiculo']
+        erro = self.contrato.erro_novo_veiculo(veiculo)
+        if erro:
+            raise forms.ValidationError(erro)
+        return veiculo
+
+
 class AdicionalContratoForm(forms.ModelForm):
     class Meta:
         model = AdicionalContrato

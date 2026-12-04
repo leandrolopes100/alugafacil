@@ -76,4 +76,12 @@ class HistoricoContratoAdmin(admin.ModelAdmin):
     list_filter = ('acao',)
     search_fields = ('contrato__numero', 'contrato__cliente__nome')
     date_hierarchy = 'criado_em'
-    readonly_fields = ('usuario', 'criado_em')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

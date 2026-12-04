@@ -6,6 +6,7 @@ from functools import cached_property
 
 from django.contrib.postgres.indexes import GinIndex
 from django.core import signing
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Max, Q, Sum
 from django.urls import reverse
@@ -788,6 +789,169 @@ class Contrato(models.Model):
         else:
             self.valor_diferenca_combustivel = Decimal('0.00')
 
+    SITUACOES_VEICULO_CORRIGIVEL = ('aberto', 'ativo')
+
+    def bloqueios_correcao_veiculo(self):
+        if self.situacao not in self.SITUACOES_VEICULO_CORRIGIVEL:
+            return ['Só dá para corrigir o veículo de contrato aguardando saída ou ativo.']
+        bloqueios = []
+        multas = list(self.multas.values_list('data_infracao', flat=True))
+        if multas:
+            datas = ', '.join(f'{d:%d/%m/%Y}' for d in multas)
+            bloqueios.append(
+                f'Há multa de trânsito vinculada a este contrato no veículo {self.veiculo.placa} '
+                f'(infração em {datas}). Desvincule a multa do contrato antes de corrigir o veículo.'
+            )
+        ordens = list(self.manutencoes.values_list('pk', flat=True))
+        if ordens:
+            numeros = ', '.join(f'#{pk}' for pk in ordens)
+            bloqueios.append(
+                f'Há ordem de manutenção ({numeros}) vinculada a este contrato no veículo '
+                f'{self.veiculo.placa}. Desvincule a OS do contrato antes de corrigir o veículo.'
+            )
+        return bloqueios
+
+    def erro_novo_veiculo(self, veiculo):
+        if veiculo.pk == self.veiculo_id:
+            return 'Este já é o veículo do contrato.'
+        if veiculo.situacao != 'disponivel':
+            return f'O veículo {veiculo.placa} está {veiculo.get_situacao_display()} e não pode ser usado na correção.'
+        outro = veiculo.contratos.filter(
+            situacao__in=['aberto', 'ativo', 'aguardando_devolucao'],
+        ).exclude(pk=self.pk).first()
+        if outro:
+            return f'O veículo {veiculo.placa} já está no contrato {outro.numero}.'
+        reserva = Reserva.objects.filter(veiculo=veiculo, situacao='confirmada').exclude(pk=self.reserva_id).first()
+        if reserva:
+            return f'O veículo {veiculo.placa} tem uma reserva confirmada para {reserva.cliente}.'
+        return None
+
+    def corrigir_veiculo(self, novo_veiculo, motivo, usuario, km_saida=None):
+        from django.db import transaction
+        from apps.fleet.models import HistoricoKmVeiculo, Veiculo
+
+        with transaction.atomic():
+            contrato = Contrato.objects.select_for_update().select_related('reserva').get(pk=self.pk)
+            anterior, novo = (
+                Veiculo.objects.select_for_update().get(pk=contrato.veiculo_id),
+                Veiculo.objects.select_for_update().get(pk=novo_veiculo.pk),
+            )
+            erros = contrato.bloqueios_correcao_veiculo()
+            erro_veiculo = contrato.erro_novo_veiculo(novo)
+            if erro_veiculo:
+                erros.append(erro_veiculo)
+            ativo = contrato.situacao == 'ativo'
+            if ativo and km_saida is None:
+                erros.append('Informe o KM de saída do veículo correto.')
+            if erros:
+                raise ValidationError(erros)
+
+            km_saida_anterior = contrato.km_saida
+            assinado_em_anterior = contrato.assinado_em
+            reserva = contrato.reserva
+            herda_reserva = (
+                anterior.situacao == 'reservado' and reserva is not None and reserva.veiculo_id == anterior.pk
+            )
+            avisos = []
+
+            HistoricoKmVeiculo.objects.filter(contrato=contrato, veiculo=anterior).delete()
+            contrato.veiculo = novo
+            if ativo:
+                contrato.km_saida = km_saida
+            if assinado_em_anterior:
+                contrato.assinado_em = None
+                contrato.ip_assinatura = None
+                avisos.append(
+                    'A assinatura do cliente foi retirada, porque ele assinou com a placa errada. '
+                    'Envie o link de assinatura de novo.'
+                )
+            contrato.save()
+
+            if herda_reserva:
+                reserva.veiculo = novo
+                reserva.save(update_fields=['veiculo'])
+
+            km_anterior_antes = anterior.km_atual
+            if anterior.situacao in ('em_uso', 'reservado'):
+                outras_reservas = Reserva.objects.filter(veiculo=anterior, situacao='confirmada')
+                if reserva is not None:
+                    outras_reservas = outras_reservas.exclude(pk=reserva.pk)
+                anterior.situacao = 'reservado' if outras_reservas.exists() else 'disponivel'
+            if ativo and km_saida_anterior is not None and anterior.km_atual == km_saida_anterior:
+                km_registrado = HistoricoKmVeiculo.objects.filter(veiculo=anterior).aggregate(m=Max('km'))['m']
+                if km_registrado is not None:
+                    anterior.km_atual = km_registrado
+                else:
+                    avisos.append(
+                        f'Não há histórico de KM do veículo {anterior.placa} antes deste contrato. '
+                        f'Confira o KM atual dele ({anterior.km_atual} km).'
+                    )
+            elif ativo and km_saida_anterior is not None:
+                avisos.append(
+                    f'O KM do veículo {anterior.placa} mudou depois da saída e não foi alterado. '
+                    f'Confira se {anterior.km_atual} km está certo.'
+                )
+            anterior.save(update_fields=['situacao', 'km_atual'])
+
+            km_novo_antes = novo.km_atual
+            if ativo:
+                novo.situacao = 'em_uso'
+                novo.km_atual = max(novo.km_atual or 0, km_saida)
+            elif herda_reserva:
+                novo.situacao = 'reservado'
+            novo.save(update_fields=['situacao', 'km_atual'])
+
+            if anterior.grupo_id != novo.grupo_id:
+                avisos.append(
+                    f'O veículo {novo.placa} é de outro grupo ({novo.grupo}). '
+                    f'Os valores do contrato não mudaram; ajuste por prorrogação ou desconto, se for o caso.'
+                )
+            if contrato.fotos.filter(momento='saida').exists():
+                avisos.append('As fotos de saída continuam no contrato. Confira se são do veículo correto.')
+            if contrato.avarias.exists():
+                avisos.append('As avarias registradas continuam no contrato. Confira se são do veículo correto.')
+
+            HistoricoContrato.objects.create(
+                contrato=contrato, usuario=usuario, acao='correcao_veiculo',
+                situacao_anterior=contrato.situacao, situacao_nova=contrato.situacao,
+                motivo=motivo,
+                dados={
+                    'veiculo_anterior': {'id': anterior.pk, 'placa': anterior.placa, 'km_antes': km_anterior_antes,
+                                         'km_depois': anterior.km_atual, 'situacao_depois': anterior.situacao},
+                    'veiculo_novo': {'id': novo.pk, 'placa': novo.placa, 'km_antes': km_novo_antes,
+                                     'km_depois': novo.km_atual, 'situacao_depois': novo.situacao},
+                    'km_saida_anterior': km_saida_anterior,
+                    'km_saida_novo': contrato.km_saida,
+                    'assinatura_retirada_de': assinado_em_anterior.isoformat() if assinado_em_anterior else None,
+                    'reserva_corrigida': reserva.pk if herda_reserva else None,
+                },
+            )
+
+        self.refresh_from_db()
+        return avisos
+
+    def linha_do_tempo(self):
+        from apps.core.templatetags.core_tags import brl
+        eventos = [
+            {
+                'momento': registro.criado_em, 'usuario': registro.usuario,
+                'titulo': registro.get_acao_display(), 'descricao': registro.descricao,
+                'motivo': registro.motivo, 'pagamento': False,
+            }
+            for registro in self.historico.select_related('usuario')
+        ]
+        for pagamento in self.pagamentos.select_related('registrado_por'):
+            descricao = f'{brl(pagamento.valor)} — {pagamento.get_tipo_display()}, {pagamento.get_forma_pagamento_display()}'
+            data_pagamento = timezone.localdate(pagamento.data_pagamento)
+            if data_pagamento != timezone.localdate(pagamento.criado_em):
+                descricao += f', pago em {data_pagamento:%d/%m/%Y}'
+            eventos.append({
+                'momento': pagamento.criado_em, 'usuario': pagamento.registrado_por,
+                'titulo': 'Pagamento Registrado', 'descricao': descricao + '.',
+                'motivo': '', 'pagamento': True,
+            })
+        return sorted(eventos, key=lambda evento: evento['momento'], reverse=True)
+
 
 class AdicionalContrato(models.Model):
     TIPO = [
@@ -1263,6 +1427,15 @@ class HistoricoContrato(models.Model):
         ('desconto', 'Desconto em Parcela'),
         ('ajuste_avaria', 'Ajuste de Avaria'),
         ('remocao_adicional', 'Remoção de Adicional'),
+        ('correcao_veiculo', 'Correção de Veículo'),
+        ('criacao', 'Contrato Criado'),
+        ('checkout', 'Check-out'),
+        ('checkin', 'Check-in'),
+        ('reversao_checkin', 'Check-in Revertido'),
+        ('encerramento', 'Encerramento'),
+        ('inclusao_adicional', 'Inclusão de Adicional'),
+        ('registro_avaria', 'Registro de Avaria'),
+        ('assinatura', 'Assinatura do Cliente'),
     ]
 
     contrato = models.ForeignKey(
@@ -1290,6 +1463,115 @@ class HistoricoContrato(models.Model):
 
     def __str__(self):
         return f'{self.contrato.numero} - {self.get_acao_display()} ({self.criado_em:%d/%m/%Y})'
+
+    @classmethod
+    def registrar(cls, contrato, acao, usuario=None, motivo='', dados=None, situacao_anterior=None):
+        return cls.objects.create(
+            contrato=contrato, acao=acao,
+            usuario=usuario if getattr(usuario, 'is_authenticated', False) else None,
+            situacao_anterior=contrato.situacao if situacao_anterior is None else situacao_anterior,
+            situacao_nova=contrato.situacao, motivo=motivo, dados=dados or {},
+        )
+
+    @property
+    def descricao(self):
+        montar = getattr(self, f'_descricao_{self.acao}', None)
+        try:
+            return montar(self.dados or {}) if montar else ''
+        except (KeyError, TypeError, ValueError):
+            return ''
+
+    @staticmethod
+    def _reais(valor):
+        from apps.core.templatetags.core_tags import brl
+        return brl(valor)
+
+    @staticmethod
+    def _data(texto, com_hora=True):
+        momento = datetime.fromisoformat(texto)
+        if timezone.is_aware(momento):
+            momento = timezone.localtime(momento)
+        return momento.strftime('%d/%m/%Y %H:%M' if com_hora else '%d/%m/%Y')
+
+    @staticmethod
+    def _km(valor):
+        from apps.core.templatetags.core_tags import km
+        return km(valor)
+
+    def _descricao_criacao(self, dados):
+        partes = [f"Veículo {dados['placa']}", f"diária {self._reais(dados['diaria'])}"]
+        if dados.get('devolucao_prevista'):
+            partes.append(f"devolução prevista {self._data(dados['devolucao_prevista'])}")
+        if dados.get('retroativo'):
+            partes.append('registro retroativo')
+        if dados.get('reserva'):
+            partes.append(f"a partir da reserva #{dados['reserva']}")
+        return ', '.join(partes) + '.'
+
+    def _descricao_checkout(self, dados):
+        return f"Saída do veículo {dados['placa']} com {self._km(dados['km_saida'])}, combustível {dados['combustivel']}."
+
+    def _descricao_checkin(self, dados):
+        texto = f"Devolução em {self._data(dados['devolucao_real'])} com {self._km(dados['km_devolucao'])}"
+        if dados.get('combustivel'):
+            texto += f", combustível {dados['combustivel']}"
+        return texto + '.'
+
+    def _descricao_reversao_checkin(self, dados):
+        return f"Desfeita a devolução de {self._data(dados['devolucao_real'])}; o contrato voltou para Ativo."
+
+    def _descricao_encerramento(self, dados):
+        texto = 'Contrato encerrado.'
+        if Decimal(dados.get('saldo_devedor', '0')) > 0:
+            texto += f" Saldo em aberto: {self._reais(dados['saldo_devedor'])}."
+        return texto
+
+    def _descricao_inclusao_adicional(self, dados):
+        return f"{dados['tipo']}: {dados['descricao']} — {self._reais(dados['diaria'])}/dia x {dados['quantidade']}."
+
+    _descricao_remocao_adicional = _descricao_inclusao_adicional
+
+    def _descricao_registro_avaria(self, dados):
+        return f"{dados['descricao']} — {self._reais(dados['valor_cobrado'])}."
+
+    def _descricao_ajuste_avaria(self, dados):
+        return (
+            f"{dados['descricao']}: de {self._reais(dados['antes']['valor_cobrado'])} "
+            f"para {self._reais(dados['depois']['valor_cobrado'])}."
+        )
+
+    def _descricao_assinatura(self, dados):
+        return f"Assinado pelo cliente pelo link (IP {dados.get('ip') or 'não informado'})."
+
+    def _descricao_correcao_veiculo(self, dados):
+        return f"Veículo corrigido de {dados['veiculo_anterior']['placa']} para {dados['veiculo_novo']['placa']}."
+
+    def _descricao_prorrogacao(self, dados):
+        return (
+            f"Devolução prevista de {self._data(dados['devolucao_anterior'])} "
+            f"para {self._data(dados['devolucao_nova'])}; {dados['parcelas_geradas']} parcela(s) gerada(s)."
+        )
+
+    def _descricao_estorno_pagamento(self, dados):
+        return f"Estornado pagamento de {self._reais(dados['valor'])} de {self._data(dados['data_pagamento'])}."
+
+    def _descricao_desconto(self, dados):
+        return (
+            f"{dados['parcela']}: devido {self._reais(dados['valor_devido'])}, "
+            f"recebido {self._reais(dados['valor_recebido'])} (desconto de {self._reais(dados['desconto'])})."
+        )
+
+    def _descricao_devolucao_antecipada(self, dados):
+        return (
+            f"Devolvido antes do prazo; {len(dados['parcelas_canceladas'])} parcela(s) futura(s) cancelada(s) "
+            f"({self._reais(dados['valor_cancelado'])})."
+        )
+
+    def _descricao_encerramento_antecipado(self, dados):
+        return (
+            f"{dados['parcelas_canceladas_qtd']} parcela(s) cancelada(s) ({self._reais(dados['parcelas_canceladas_valor'])}); "
+            f"saldo em aberto {self._reais(dados['saldo_devedor'])}."
+        )
 
 
 def dias_locados_por_veiculo(inicio, fim, hoje=None):

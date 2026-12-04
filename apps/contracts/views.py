@@ -13,7 +13,8 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, T
 
 from .forms import (ReservaForm, ContratoForm, CheckoutForm, CheckinForm,
                     EncerramentoAntecipadoForm, AdicionalContratoForm,
-                    AvariaContratoForm, AjusteAvariaForm, PagamentoContratoForm)
+                    AvariaContratoForm, AjusteAvariaForm, PagamentoContratoForm,
+                    CorrecaoVeiculoForm)
 from .models import (AdicionalContrato, AvariaContrato, Contrato, FotoContrato,
                      HistoricoContrato, PagamentoContrato, ParcelaContrato,
                      Reserva, gerar_parcelas, proximo_vencimento_contratual)
@@ -689,6 +690,7 @@ class ContratoDetailView(PermissaoRequeridaMixin, DetailView):
         contexto['vencidas_mantidas_qtd'] = len(vencidas_mantidas)
         contexto['vencidas_mantidas_valor'] = sum(vencidas_mantidas)
         contexto['pode_administrar_contrato'] = tem_permissao(self.request.user, 'contratos_administrar')
+        contexto['linha_do_tempo'] = self.object.linha_do_tempo()
         return contexto
 
 
@@ -730,6 +732,11 @@ class ContratoCheckoutView(PermissaoRequeridaMixin, View):
                 contrato.situacao = 'ativo'
                 contrato.data_saida = timezone.now()
                 contrato.save()
+                HistoricoContrato.registrar(
+                    contrato, 'checkout', request.user, situacao_anterior='aberto',
+                    dados={'placa': contrato.veiculo.placa, 'km_saida': contrato.km_saida,
+                           'combustivel': contrato.get_combustivel_saida_display()},
+                )
                 if contrato.km_saida is not None:
                     contrato.veiculo.km_atual = contrato.km_saida
                 contrato.veiculo.situacao = 'em_uso'
@@ -813,6 +820,12 @@ class ContratoCheckinView(PermissaoRequeridaMixin, View):
             contrato.situacao = 'aguardando_devolucao'
             contrato.calcular_fechamento()
             contrato.save()
+            HistoricoContrato.registrar(
+                contrato, 'checkin', request.user, situacao_anterior='ativo',
+                dados={'devolucao_real': timezone.localtime(contrato.data_devolucao_real).isoformat(),
+                       'km_devolucao': contrato.km_devolucao,
+                       'combustivel': contrato.get_combustivel_devolucao_display()},
+            )
             if contrato.km_devolucao is not None:
                 contrato.veiculo.km_atual = contrato.km_devolucao
                 contrato.veiculo.save()
@@ -925,6 +938,11 @@ class ContratoEncerrarView(PermissaoRequeridaMixin, View):
             valor_vencidas_mantidas = sum((p.valor for p in vencidas_mantidas), Decimal('0'))
             contrato.limpar_cache_financeiro()
             saldo = contrato.saldo_devedor
+            HistoricoContrato.registrar(
+                contrato, 'encerramento', request.user, situacao_anterior='aguardando_devolucao',
+                dados={'saldo_devedor': str(saldo), 'parcelas_canceladas_qtd': qtd_canceladas,
+                       'parcelas_canceladas_valor': str(valor_cancelado)},
+            )
 
         partes = [f'Contrato {contrato.numero} encerrado.']
         if caucao_msg:
@@ -1106,6 +1124,8 @@ class ContratoReverterCheckinView(PermissaoRequeridaMixin, View):
         from django.db import transaction as db_transaction
         contrato = get_object_or_404(Contrato, pk=pk, situacao='aguardando_devolucao')
         with db_transaction.atomic():
+            devolucao_desfeita = contrato.data_devolucao_real
+            km_desfeito = contrato.km_devolucao
             contrato.situacao = 'ativo'
             contrato.data_devolucao_real = None
             contrato.km_devolucao = None
@@ -1119,6 +1139,11 @@ class ContratoReverterCheckinView(PermissaoRequeridaMixin, View):
             contrato.valor_dias_extras = Decimal('0')
             contrato.valor_diferenca_combustivel = Decimal('0')
             contrato.save()
+            HistoricoContrato.registrar(
+                contrato, 'reversao_checkin', request.user, situacao_anterior='aguardando_devolucao',
+                dados={'devolucao_real': timezone.localtime(devolucao_desfeita).isoformat() if devolucao_desfeita else '',
+                       'km_devolucao': km_desfeito},
+            )
             contrato.fotos.filter(momento='devolucao').delete()
             from apps.fleet.models import HistoricoKmVeiculo
             HistoricoKmVeiculo.objects.filter(contrato=contrato, origem='contrato_devolucao').delete()
@@ -1148,6 +1173,63 @@ class ContratoReverterCheckinView(PermissaoRequeridaMixin, View):
             f'Check-in do contrato {contrato.numero} revertido. Contrato voltou para Ativo.'
         )
         return redirect('contratos:detalhe', pk=pk)
+
+
+class ContratoCorrigirVeiculoView(PermissaoRequeridaMixin, View):
+    permissao = 'contratos_administrar'
+    template_name = 'contracts/corrigir_veiculo.html'
+
+    def _contrato(self, pk):
+        return get_object_or_404(
+            Contrato.objects.select_related('cliente', 'veiculo__grupo'),
+            pk=pk, situacao__in=Contrato.SITUACOES_VEICULO_CORRIGIVEL,
+        )
+
+    def get(self, request, pk):
+        contrato = self._contrato(pk)
+        inicial = {'km_saida': contrato.km_saida} if contrato.situacao == 'ativo' else {}
+        return self._render(request, contrato, CorrecaoVeiculoForm(contrato=contrato, initial=inicial))
+
+    def post(self, request, pk):
+        from django.core.exceptions import ValidationError
+        contrato = self._contrato(pk)
+        form = CorrecaoVeiculoForm(request.POST, contrato=contrato)
+        if contrato.bloqueios_correcao_veiculo() or not form.is_valid():
+            return self._render(request, contrato, form)
+        try:
+            avisos = contrato.corrigir_veiculo(
+                form.cleaned_data['veiculo'], form.cleaned_data['motivo'], request.user,
+                km_saida=form.cleaned_data.get('km_saida'),
+            )
+        except ValidationError as erro:
+            for mensagem in erro.messages:
+                form.add_error(None, mensagem)
+            return self._render(request, contrato, form)
+        avisos += self._avisos_documentos(contrato.veiculo)
+        messages.success(request, f'Veículo do contrato {contrato.numero} corrigido para {contrato.veiculo.placa}.')
+        for aviso in avisos:
+            messages.warning(request, aviso)
+        return redirect('contratos:detalhe', pk=pk)
+
+    @staticmethod
+    def _avisos_documentos(veiculo):
+        docs = list(veiculo.documentos.all())
+        avisos = []
+        for tipo, rotulo in (('crlv', 'CRLV'), ('seguro', 'Seguro')):
+            documento = _documento_mais_recente(docs, tipo)
+            if not documento:
+                avisos.append(f'{rotulo} do veículo {veiculo.placa} não está cadastrado.')
+            elif documento.data_validade and documento.vencido:
+                avisos.append(f'{rotulo} do veículo {veiculo.placa} venceu em {documento.data_validade:%d/%m/%Y}.')
+        return avisos
+
+    def _render(self, request, contrato, form):
+        from django.shortcuts import render
+        return render(request, self.template_name, {
+            'contrato': contrato,
+            'form': form,
+            'bloqueios': contrato.bloqueios_correcao_veiculo(),
+        })
 
 
 class ContratoCancelarView(PermissaoRequeridaMixin, View):
@@ -1399,6 +1481,10 @@ class ContratoAdicionaisView(PermissaoRequeridaMixin, View):
                 adicional = form.save(commit=False)
                 adicional.contrato = contrato
                 adicional.save()
+                HistoricoContrato.registrar(contrato, 'inclusao_adicional', request.user, dados={
+                    'tipo': adicional.get_tipo_display(), 'descricao': adicional.descricao,
+                    'diaria': str(adicional.diaria), 'quantidade': adicional.quantidade,
+                })
                 alteradas = contrato.reprecificar_parcelas_futuras() if contrato.situacao == 'ativo' else 0
             msg = 'Adicional incluído.'
             if alteradas:
@@ -1430,9 +1516,15 @@ class ContratoAvariasView(PermissaoRequeridaMixin, View):
         contrato = get_object_or_404(Contrato, pk=pk)
         form = AvariaContratoForm(request.POST, request.FILES)
         if form.is_valid():
-            avaria = form.save(commit=False)
-            avaria.contrato = contrato
-            avaria.save()
+            from django.db import transaction as db_transaction
+            with db_transaction.atomic():
+                avaria = form.save(commit=False)
+                avaria.contrato = contrato
+                avaria.save()
+                HistoricoContrato.registrar(contrato, 'registro_avaria', request.user, dados={
+                    'avaria_id': avaria.pk, 'descricao': avaria.descricao[:100],
+                    'valor_cobrado': str(avaria.valor_cobrado),
+                })
             messages.success(request, 'Avaria registrada.')
             return redirect('contratos:detalhe', pk=pk)
         return self._render(request, contrato, form)
@@ -1578,9 +1670,12 @@ class AssinaturaView(View):
         if contrato.assinado:
             messages.info(request, 'Este contrato já foi assinado.')
             return self._render(request, contrato)
-        contrato.assinado_em = timezone.now()
-        contrato.ip_assinatura = self._obter_ip(request)
-        contrato.save()
+        from django.db import transaction as db_transaction
+        with db_transaction.atomic():
+            contrato.assinado_em = timezone.now()
+            contrato.ip_assinatura = self._obter_ip(request)
+            contrato.save()
+            HistoricoContrato.registrar(contrato, 'assinatura', dados={'ip': contrato.ip_assinatura or ''})
         messages.success(request, 'Contrato assinado com sucesso!')
         return self._render(request, contrato)
 

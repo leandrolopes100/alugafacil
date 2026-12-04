@@ -21,6 +21,7 @@ ACESSO_ANTERIOR = {
     'ContratoListView': {A, T, F}, 'ContratoCreateView': {A, T}, 'ContratoDetailView': {A, T, F},
     'ContratoCheckoutView': {A, T}, 'ContratoCheckinView': {A, T}, 'ContratoEncerrarView': {A, T},
     'ContratoEncerramentoAntecipadoView': {A}, 'ContratoReverterCheckinView': {A},
+    'ContratoCorrigirVeiculoView': {A},
     'ContratoCancelarView': {A, T}, 'ContratoProrrogarView': {A, T}, 'PagarParcelaView': {A, T, F},
     'ContratoAdicionaisView': {A, T}, 'ContratoAvariasView': {A, T}, 'ContratoAvariaMarcarPagaView': {A, T, F},
     'ContratoAvariaAjustarView': {A, T, F}, 'ContratoAdicionalRemoverView': {A, T},

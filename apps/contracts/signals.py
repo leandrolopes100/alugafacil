@@ -3,7 +3,8 @@ from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from .models import AdicionalContrato, AvariaContrato, Contrato, PagamentoContrato, ParcelaContrato
+from .models import (AdicionalContrato, AvariaContrato, Contrato, HistoricoContrato, PagamentoContrato,
+                     ParcelaContrato)
 
 
 def _criar_conta_receber(contrato, data_vencimento):
@@ -25,6 +26,16 @@ def contrato_post_save(sender, instance, created, **kwargs):
     from apps.financeiro.models import ContaReceber
 
     instance.limpar_cache_financeiro()
+
+    if created:
+        HistoricoContrato.registrar(
+            instance, 'criacao', instance.criado_por, situacao_anterior='',
+            dados={
+                'placa': instance.veiculo.placa, 'diaria': str(instance.diaria),
+                'devolucao_prevista': timezone.localtime(instance.data_devolucao_prevista).isoformat(),
+                'retroativo': instance.origem_retroativa, 'reserva': instance.reserva_id,
+            },
+        )
 
     if instance.situacao == 'ativo' and instance.data_saida:
         novo_vencimento = timezone.localdate(instance.data_devolucao_prevista)

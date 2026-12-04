@@ -1264,7 +1264,7 @@ class ContratoEncerramentoAntecipadoTests(ContratosTestBase):
         self._encerrar_antecipadamente(contrato, motivo_encerramento='cliente_solicitou')
         contrato.refresh_from_db()
 
-        historico = HistoricoContrato.objects.get(contrato=contrato)
+        historico = HistoricoContrato.objects.get(contrato=contrato, acao='encerramento_antecipado')
         self.assertEqual(historico.acao, 'encerramento_antecipado')
         self.assertEqual(historico.situacao_anterior, 'ativo')
         self.assertEqual(historico.situacao_nova, 'encerrado')
@@ -1286,7 +1286,7 @@ class ContratoEncerramentoAntecipadoTests(ContratosTestBase):
         segunda = self._encerrar_antecipadamente(contrato)
         self.assertEqual(segunda.status_code, 404)
 
-        self.assertEqual(HistoricoContrato.objects.filter(contrato=contrato).count(), 1)
+        self.assertEqual(HistoricoContrato.objects.filter(contrato=contrato, acao='encerramento_antecipado').count(), 1)
 
     def test_bloqueia_usuario_sem_permissao_admin_locadora(self):
         from django.contrib.auth.models import Group

@@ -62,6 +62,14 @@
         Mais ações
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
+        {% if pode_administrar_contrato and contrato.situacao in 'aberto ativo' %}
+        <li>
+          <a href="{% url 'contratos:corrigir-veiculo' contrato.pk %}" class="dropdown-item"
+             title="Use quando o veículo foi lançado errado no contrato">
+            <i class="bi bi-arrow-left-right me-2"></i>Corrigir veículo
+          </a>
+        </li>
+        {% endif %}
         {% if contrato.situacao == 'aberto' %}
         <li>
           <form method="post" action="{% url 'contratos:cancelar' contrato.pk %}">
@@ -471,6 +479,32 @@
       </div>
     </div>
     {% endif %}
+
+    <div class="card mb-4" id="historico-contrato">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-2 text-primary"></i>Histórico</span>
+        <span class="text-muted small">{{ linha_do_tempo|length }} registro{{ linha_do_tempo|length|pluralize }}</span>
+      </div>
+      {% if linha_do_tempo %}
+      <ul class="list-group list-group-flush" style="max-height:420px; overflow-y:auto">
+        {% for evento in linha_do_tempo %}
+        <li class="list-group-item py-2">
+          <div class="d-flex justify-content-between gap-3">
+            <span class="fw-semibold small">{{ evento.titulo }}</span>
+            <span class="text-muted small text-nowrap">{{ evento.momento|date:"d/m/Y H:i" }}</span>
+          </div>
+          {% if evento.descricao %}<div class="small">{{ evento.descricao }}</div>{% endif %}
+          {% if evento.motivo %}<div class="small text-muted">Motivo: {{ evento.motivo }}</div>{% endif %}
+          <div class="small text-muted">
+            {% if evento.usuario %}{{ evento.usuario.get_full_name|default:evento.usuario.username }}{% elif evento.titulo == 'Assinatura do Cliente' %}Cliente{% else %}Sistema{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body text-muted small">Nenhum registro.</div>
+      {% endif %}
+    </div>
 
   </div>
 

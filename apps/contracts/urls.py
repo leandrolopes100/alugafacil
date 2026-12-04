@@ -24,6 +24,7 @@ urlpatterns = [
     path('<int:pk>/encerrar/', views.ContratoEncerrarView.as_view(), name='encerrar'),
     path('<int:pk>/encerramento-antecipado/', views.ContratoEncerramentoAntecipadoView.as_view(), name='encerramento-antecipado'),
     path('<int:pk>/cancelar/', views.ContratoCancelarView.as_view(), name='cancelar'),
+    path('<int:pk>/corrigir-veiculo/', views.ContratoCorrigirVeiculoView.as_view(), name='corrigir-veiculo'),
     path('<int:pk>/reverter-checkin/', views.ContratoReverterCheckinView.as_view(), name='reverter-checkin'),
     path('<int:pk>/pdf/', views.ContratoPDFView.as_view(), name='pdf'),
     path('<int:pk>/adicionais/', views.ContratoAdicionaisView.as_view(), name='adicionais'),
