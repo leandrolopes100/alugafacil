@@ -831,7 +831,7 @@ class Contrato(models.Model):
         from apps.fleet.models import HistoricoKmVeiculo, Veiculo
 
         with transaction.atomic():
-            contrato = Contrato.objects.select_for_update().select_related('reserva').get(pk=self.pk)
+            contrato = Contrato.objects.select_for_update().get(pk=self.pk)
             anterior, novo = (
                 Veiculo.objects.select_for_update().get(pk=contrato.veiculo_id),
                 Veiculo.objects.select_for_update().get(pk=novo_veiculo.pk),
