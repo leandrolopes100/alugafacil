@@ -89,6 +89,28 @@
         </div>
 
         <hr class="my-4">
+        <h6 class="fw-bold mb-1"><i class="bi bi-envelope me-2 text-primary"></i>E-mails</h6>
+        <p class="small text-secondary mb-3">Resumo diário às 8h e cobranças aos motoristas às 8h30.</p>
+
+        <div class="row g-3">
+          {% for campo in form.campos_email %}
+          <div class="{% if campo.name == 'emails_resumo_diario' %}col-12{% else %}col-md-6{% endif %} {% if campo.errors %}field-has-error{% endif %}">
+            <label class="form-label fw-semibold small" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+            {% if campo.errors %}
+            <div class="field-err-msg"><i class="bi bi-exclamation-circle-fill"></i>{{ campo.errors.0 }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="form-check form-switch mt-3">
+          {{ form.cobranca_email_ativa }}
+          <label class="form-check-label fw-semibold small" for="{{ form.cobranca_email_ativa.id_for_label }}">{{ form.cobranca_email_ativa.label }}</label>
+        </div>
+        <div class="form-text">{{ form.cobranca_email_ativa.help_text }}</div>
+
+        <hr class="my-4">
         <h6 class="fw-bold mb-1"><i class="bi bi-person-badge me-2 text-primary"></i>Módulos</h6>
         <div class="form-check form-switch mt-2">
           {{ form.usar_modulo_investidores }}
@@ -159,6 +181,24 @@
           Preencha e salve os dados do Pix ao lado para gerar um QR Code de teste.
         </p>
         {% endif %}
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><i class="bi bi-envelope-check me-2 text-secondary"></i>Teste do e-mail</div>
+      <div class="card-body">
+        {% if email_em_console %}
+        <div class="alert alert-warning small py-2">
+          O envio está em modo de teste (console): os e-mails aparecem só no terminal do servidor.
+          Para enviar de verdade, preencha EMAIL_BACKEND, EMAIL_HOST_USER e EMAIL_HOST_PASSWORD no .env.
+        </div>
+        {% endif %}
+        <p class="small text-secondary">Envie um e-mail de teste antes de ligar o resumo diário e as cobranças.</p>
+        <form method="post" action="{% url 'financeiro:email-teste' %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="email" name="destino" class="form-control" required value="{{ request.user.email }}" placeholder="seu@email.com" aria-label="E-mail para o teste">
+          <button type="submit" class="btn btn-outline-primary text-nowrap"><i class="bi bi-send me-1"></i>Enviar teste</button>
+        </form>
       </div>
     </div>
   </div>

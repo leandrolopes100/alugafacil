@@ -1,0 +1,12 @@
+{% autoescape off %}{{ abertura }}
+
+Pague pelo Pix neste link:
+{{ link }}
+{% if pix %}
+Ou use o Pix copia e cola:
+{{ pix }}
+{% endif %}
+Depois de pagar, envie o comprovante respondendo este e-mail{% if whatsapp_locadora %} ou pelo WhatsApp +{{ whatsapp_locadora }}{% endif %}. Obrigado!
+
+Se o pagamento já foi feito, desconsidere esta mensagem.
+{% endautoescape %}

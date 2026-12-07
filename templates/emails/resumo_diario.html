@@ -1,0 +1,68 @@
+{% extends 'emails/base.html' %}
+{% load core_tags %}
+{% block titulo %}Resumo do dia{% endblock %}
+{% block conteudo %}
+<p style="margin:0 0 16px;font-size:15px;"><strong>Resumo de {{ hoje|date:"l, d/m/Y" }}</strong></p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-collapse:collapse;font-size:13px;">
+  <tr>
+    <td style="padding:8px;border:1px solid #dee2e6;"><span style="color:#6c757d;">Recebido ontem</span><br><strong>{{ recebido_ontem|brl }}</strong></td>
+    <td style="padding:8px;border:1px solid #dee2e6;"><span style="color:#6c757d;">Vence hoje</span><br><strong>{{ total_vencem_hoje|brl }}</strong> ({{ vencem_hoje|length }})</td>
+    <td style="padding:8px;border:1px solid #dee2e6;"><span style="color:#6c757d;">Em atraso</span><br><strong style="{% if em_atraso %}color:#dc3545;{% endif %}">{{ total_em_atraso|brl }}</strong> ({{ em_atraso|length }})</td>
+  </tr>
+</table>
+
+{% if not tem_pendencias %}
+<p style="margin:0 0 16px;">Nenhuma pendência para hoje.</p>
+{% endif %}
+
+{% if devolucoes_hoje or devolucoes_atrasadas %}
+<p style="margin:0 0 6px;font-weight:bold;">Devoluções</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  {% for c in devolucoes_hoje %}<li>Hoje {{ c.data_devolucao_prevista|date:"H:i" }}: {{ c.veiculo.placa }} - {{ c.cliente.nome_exibicao }} ({{ c.numero }})</li>{% endfor %}
+  {% for c in devolucoes_atrasadas %}<li style="color:#dc3545;">Atrasada desde {{ c.data_devolucao_prevista|date:"d/m" }}: {{ c.veiculo.placa }} - {{ c.cliente.nome_exibicao }} ({{ c.numero }})</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if vencem_hoje %}
+<p style="margin:0 0 6px;font-weight:bold;">Parcelas que vencem hoje</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  {% for p in vencem_hoje %}<li>{{ p.contrato.cliente.nome_exibicao }} - {{ p.contrato.veiculo.placa }} - {{ p.rotulo }}: {{ p.valor_corrigido|brl }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if em_atraso %}
+<p style="margin:0 0 6px;font-weight:bold;">Parcelas em atraso</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  {% for p in em_atraso %}<li>{{ p.contrato.cliente.nome_exibicao }} - {{ p.contrato.veiculo.placa }} - {{ p.rotulo }}: {{ p.valor_corrigido|brl }} ({{ p.dias_atraso }} dia{{ p.dias_atraso|pluralize }})</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if cobranca_email_ativa %}
+<p style="margin:0 0 6px;font-weight:bold;">Cobrança por e-mail</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  <li>{{ cobrancas_email_ontem }} e-mail{{ cobrancas_email_ontem|pluralize }} de cobrança enviado{{ cobrancas_email_ontem|pluralize }} ontem.</li>
+  {% for cliente in sem_email %}<li style="color:#b45309;">Sem e-mail cadastrado: {{ cliente.nome_exibicao }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if documentos or cnhs %}
+<p style="margin:0 0 6px;font-weight:bold;">Documentos</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  {% for d in documentos %}<li{% if d.vencido %} style="color:#dc3545;"{% endif %}>{{ d.get_tipo_display }} do {{ d.veiculo.placa }}: {% if d.vencido %}venceu em{% else %}vence em{% endif %} {{ d.data_validade|date:"d/m/Y" }}</li>{% endfor %}
+  {% for cnh in cnhs %}<li{% if cnh.vencida %} style="color:#dc3545;"{% endif %}>CNH de {{ cnh.cliente.nome_exibicao }}: {% if cnh.vencida %}venceu em{% else %}vence em{% endif %} {{ cnh.validade|date:"d/m/Y" }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if manutencoes or multas_pendentes or despesas_vencidas %}
+<p style="margin:0 0 6px;font-weight:bold;">Outros alertas</p>
+<ul style="margin:0 0 16px;padding-left:20px;">
+  {% for a in manutencoes %}<li>Manutenção vencida: {{ a.veiculo.placa }} - {{ a.descricao }}</li>{% endfor %}
+  {% if multas_pendentes %}<li>{{ multas_pendentes }} multa{{ multas_pendentes|pluralize }} aguardando identificação do condutor</li>{% endif %}
+  {% if despesas_vencidas %}<li style="color:#dc3545;">{{ despesas_vencidas|brl }} em contas a pagar vencidas</li>{% endif %}
+</ul>
+{% endif %}
+
+<p style="margin:0;"><a href="{{ site_url }}/" style="color:#0d6efd;">Abrir o sistema</a></p>
+{% endblock %}
+{% block rodape %}Resumo automático enviado todo dia às 8h. Para mudar quem recebe, acesse Financeiro &gt; Configurações.{% endblock %}

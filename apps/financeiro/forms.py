@@ -29,6 +29,10 @@ class ConfiguracaoLocadoraForm(forms.ModelForm):
             'pix_cidade_recebedor',
             'whatsapp_locadora',
             'usar_modulo_investidores',
+            'nome_remetente_email',
+            'email_resposta',
+            'emails_resumo_diario',
+            'cobranca_email_ativa',
         ]
         widgets = {
             'percentual_multa_atraso': forms.NumberInput(attrs={'class': FC, 'step': '0.01', 'min': '0'}),
@@ -42,6 +46,10 @@ class ConfiguracaoLocadoraForm(forms.ModelForm):
             'pix_cidade_recebedor': forms.TextInput(attrs={'class': FC, 'maxlength': '15'}),
             'whatsapp_locadora': forms.TextInput(attrs={'class': FC, 'placeholder': '(11) 99999-9999'}),
             'usar_modulo_investidores': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'nome_remetente_email': forms.TextInput(attrs={'class': FC, 'maxlength': '60'}),
+            'email_resposta': forms.EmailInput(attrs={'class': FC}),
+            'emails_resumo_diario': forms.Textarea(attrs={'class': FC, 'rows': 3, 'placeholder': 'gestor@gmail.com'}),
+            'cobranca_email_ativa': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         help_texts = {
             'percentual_multa_atraso': 'Ex: 2.00 = 2% sobre o valor da parcela em atraso.',
@@ -61,6 +69,22 @@ class ConfiguracaoLocadoraForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['pix_tipo_chave'].choices = [('', 'Selecione')] + ConfiguracaoLocadora.TIPO_CHAVE_PIX
+
+    def clean_emails_resumo_diario(self):
+        emails = ConfiguracaoLocadora.separar_emails(self.cleaned_data.get('emails_resumo_diario'))
+        invalidos = []
+        for email in emails:
+            try:
+                validate_email(email)
+            except ValidationError:
+                invalidos.append(email)
+        if invalidos:
+            raise ValidationError('E-mail inválido: %s' % ', '.join(invalidos))
+        return '\n'.join(dict.fromkeys(emails))
+
+    @property
+    def campos_email(self):
+        return [self[nome] for nome in ('nome_remetente_email', 'email_resposta', 'emails_resumo_diario')]
 
     @property
     def campos_pix(self):

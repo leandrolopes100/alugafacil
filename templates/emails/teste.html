@@ -1,0 +1,7 @@
+{% extends 'emails/base.html' %}
+{% block titulo %}E-mail de teste{% endblock %}
+{% block conteudo %}
+<p style="margin:0 0 12px;"><strong>O envio de e-mails está funcionando.</strong></p>
+<p style="margin:0 0 12px;">Este é um teste disparado por {{ usuario }} em {{ agora|date:"d/m/Y H:i" }}.</p>
+<p style="margin:0;color:#6c757d;">Endereço do sistema usado nos links: {{ site_url }}</p>
+{% endblock %}

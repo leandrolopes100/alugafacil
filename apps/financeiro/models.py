@@ -1,4 +1,5 @@
 import calendar
+import re
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_DOWN
 from django.db import models
@@ -63,6 +64,22 @@ class ConfiguracaoLocadora(models.Model):
         help_text='Desligado, o menu de investidores some e os repasses saem do Fluxo de Caixa, '
                   'da DRE, do Dashboard e de Contas a Pagar. Os dados continuam guardados.'
     )
+    nome_remetente_email = models.CharField(
+        'Nome do remetente', max_length=60, blank=True,
+        help_text='Como a locadora aparece na caixa de entrada. Ex: Locadora Silva.'
+    )
+    email_resposta = models.EmailField(
+        'E-mail para resposta', blank=True,
+        help_text='Para onde vai a resposta quando o motorista responde o e-mail.'
+    )
+    emails_resumo_diario = models.TextField(
+        'Quem recebe o resumo diário', blank=True,
+        help_text='Um e-mail por linha. Em branco, o resumo não é enviado.'
+    )
+    cobranca_email_ativa = models.BooleanField(
+        'Enviar cobranças por e-mail aos motoristas', default=False,
+        help_text='Ligado, o sistema envia todo dia às 8h30 a etapa da régua de cada parcela em aberto.'
+    )
 
     class Meta:
         verbose_name = 'Configuracao da Locadora'
@@ -80,6 +97,14 @@ class ConfiguracaoLocadora(models.Model):
     @classmethod
     def modulo_investidores_ativo(cls):
         return cls.obter().usar_modulo_investidores
+
+    @staticmethod
+    def separar_emails(texto):
+        return [e.strip().lower() for e in re.split(r'[\s,;]+', texto or '') if e.strip()]
+
+    @property
+    def lista_emails_resumo(self):
+        return self.separar_emails(self.emails_resumo_diario)
 
     @property
     def pix_configurado(self):
@@ -841,7 +866,7 @@ class NotificacaoCobranca(models.Model):
         return resultado
 
     @classmethod
-    def mensagem(cls, parcela, etapa, link, pix=None):
+    def abertura(cls, parcela, etapa):
         from apps.core.templatetags.core_tags import brl
         primeiro_nome = parcela.contrato.cliente.nome_exibicao.split(' ')[0]
         descricao, referente = {
@@ -862,7 +887,7 @@ class NotificacaoCobranca(models.Model):
             valor_atualizado = f'Valor: {valor}.'
         atraso = 'venceu ontem' if dias == 1 else f'está em atraso há {dias} dias'
 
-        abertura = {
+        return {
             'd_menos_1': (
                 f'Olá, {primeiro_nome}! Passando para lembrar que a {referente} '
                 f'do veículo {placa} vence amanhã ({vencimento}), no valor de {valor}.'
@@ -888,7 +913,9 @@ class NotificacaoCobranca(models.Model):
             ),
         }[etapa]
 
-        partes = [abertura, f'Pague pelo Pix neste link:\n{link}']
+    @classmethod
+    def mensagem(cls, parcela, etapa, link, pix=None):
+        partes = [cls.abertura(parcela, etapa), f'Pague pelo Pix neste link:\n{link}']
         if pix:
             partes.append(f'Ou use o Pix copia e cola:\n{pix}')
         partes.append('Depois é só enviar o comprovante por aqui. Obrigado!')

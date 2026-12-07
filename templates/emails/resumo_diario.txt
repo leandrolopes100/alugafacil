@@ -1,0 +1,33 @@
+{% load core_tags %}{% autoescape off %}Resumo de {{ hoje|date:"l, d/m/Y" }}
+
+Recebido ontem: {{ recebido_ontem|brl }}
+Vence hoje: {{ total_vencem_hoje|brl }} ({{ vencem_hoje|length }})
+Em atraso: {{ total_em_atraso|brl }} ({{ em_atraso|length }})
+{% if not tem_pendencias %}
+Nenhuma pendência para hoje.
+{% endif %}{% if devolucoes_hoje or devolucoes_atrasadas %}
+DEVOLUÇÕES
+{% for c in devolucoes_hoje %}- Hoje {{ c.data_devolucao_prevista|date:"H:i" }}: {{ c.veiculo.placa }} - {{ c.cliente.nome_exibicao }} ({{ c.numero }})
+{% endfor %}{% for c in devolucoes_atrasadas %}- Atrasada desde {{ c.data_devolucao_prevista|date:"d/m" }}: {{ c.veiculo.placa }} - {{ c.cliente.nome_exibicao }} ({{ c.numero }})
+{% endfor %}{% endif %}{% if vencem_hoje %}
+PARCELAS QUE VENCEM HOJE
+{% for p in vencem_hoje %}- {{ p.contrato.cliente.nome_exibicao }} - {{ p.contrato.veiculo.placa }} - {{ p.rotulo }}: {{ p.valor_corrigido|brl }}
+{% endfor %}{% endif %}{% if em_atraso %}
+PARCELAS EM ATRASO
+{% for p in em_atraso %}- {{ p.contrato.cliente.nome_exibicao }} - {{ p.contrato.veiculo.placa }} - {{ p.rotulo }}: {{ p.valor_corrigido|brl }} ({{ p.dias_atraso }} dia{{ p.dias_atraso|pluralize }})
+{% endfor %}{% endif %}{% if cobranca_email_ativa %}
+COBRANÇA POR E-MAIL
+- {{ cobrancas_email_ontem }} e-mail{{ cobrancas_email_ontem|pluralize }} de cobrança enviado{{ cobrancas_email_ontem|pluralize }} ontem.
+{% for cliente in sem_email %}- Sem e-mail cadastrado: {{ cliente.nome_exibicao }}
+{% endfor %}{% endif %}{% if documentos or cnhs %}
+DOCUMENTOS
+{% for d in documentos %}- {{ d.get_tipo_display }} do {{ d.veiculo.placa }}: {% if d.vencido %}venceu em{% else %}vence em{% endif %} {{ d.data_validade|date:"d/m/Y" }}
+{% endfor %}{% for cnh in cnhs %}- CNH de {{ cnh.cliente.nome_exibicao }}: {% if cnh.vencida %}venceu em{% else %}vence em{% endif %} {{ cnh.validade|date:"d/m/Y" }}
+{% endfor %}{% endif %}{% if manutencoes or multas_pendentes or despesas_vencidas %}
+OUTROS ALERTAS
+{% for a in manutencoes %}- Manutenção vencida: {{ a.veiculo.placa }} - {{ a.descricao }}
+{% endfor %}{% if multas_pendentes %}- {{ multas_pendentes }} multa{{ multas_pendentes|pluralize }} aguardando identificação do condutor
+{% endif %}{% if despesas_vencidas %}- {{ despesas_vencidas|brl }} em contas a pagar vencidas
+{% endif %}{% endif %}
+Abrir o sistema: {{ site_url }}/
+{% endautoescape %}

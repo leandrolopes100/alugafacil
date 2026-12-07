@@ -10,6 +10,7 @@ urlpatterns = [
     path('agenda/parcelas/<int:pk>/cobrar-whatsapp/', views.RegistrarCobrancaWhatsappView.as_view(), name='cobrar-whatsapp'),
     path('agenda-pagamentos/', views.AgendaPagamentosView.as_view(), name='agenda-pagamentos'),
     path('configuracao/', views.ConfiguracaoLocadoraView.as_view(), name='configuracao'),
+    path('configuracao/email-teste/', views.EnviarEmailTesteView.as_view(), name='email-teste'),
 
     # Contas a Receber
     path('contas-receber/', views.ContaReceberListView.as_view(), name='contas-receber'),

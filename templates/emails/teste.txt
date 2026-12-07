@@ -1,0 +1,6 @@
+{% autoescape off %}
+O envio de e-mails está funcionando.
+
+Este é um teste disparado por {{ usuario }} em {{ agora|date:"d/m/Y H:i" }}.
+Endereço do sistema usado nos links: {{ site_url }}
+{% endautoescape %}

@@ -17,13 +17,17 @@ app.conf.beat_schedule = {
         'task': 'apps.core.tasks.marcar_contas_vencidas',
         'schedule': crontab(hour=6, minute=10),
     },
-    'alertar-documentos-vencendo-diario': {
-        'task': 'apps.core.tasks.alertar_documentos_vencendo',
-        'schedule': crontab(hour=7, minute=0),
+    'enviar-resumo-diario': {
+        'task': 'apps.core.tasks.enviar_resumo_diario',
+        'schedule': crontab(hour=8, minute=0),
     },
     'sincronizar-despesas-auto-diario': {
         'task': 'apps.core.tasks.sincronizar_despesas_auto',
         'schedule': crontab(hour=6, minute=5),
+    },
+    'enviar-cobrancas-email-diario': {
+        'task': 'apps.core.tasks.enviar_cobrancas_email',
+        'schedule': crontab(hour=8, minute=30),
     },
     'marcar-parcelas-despesa-atrasadas-diario': {
         'task': 'apps.core.tasks.marcar_parcelas_despesa_atrasadas',

@@ -31,7 +31,7 @@ ACESSO_ANTERIOR = {
     'ExportarCSVView': {A, F},
     'ClienteListView': {A, T}, 'ClienteCreateView': {A, T}, 'ClienteDetailView': {A, T},
     'ClienteUpdateView': {A, T}, 'ClienteCNHView': {A, T}, 'ClienteCNHExcluirView': {A},
-    'ConfiguracaoLocadoraView': {A}, 'AgendaCobrancasView': {A, F}, 'RegistrarCobrancaWhatsappView': {A, F},
+    'ConfiguracaoLocadoraView': {A}, 'EnviarEmailTesteView': {A}, 'AgendaCobrancasView': {A, F}, 'RegistrarCobrancaWhatsappView': {A, F},
     'AgendaPagamentosView': {A, F}, 'IndexFinanceiroView': {A, F}, 'ContaReceberListView': {A, F},
     'ContaReceberDetailView': {A, F}, 'ReceberPagamentoView': {A, F}, 'DespesaListView': {A, F},
     'DespesaCreateView': {A, F}, 'DespesaDetailView': {A, F}, 'ParcelaDespesaPagarView': {A, F},

@@ -1,6 +1,7 @@
 import json
 from collections import defaultdict
 from decimal import Decimal
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from apps.core.mixins import PermissaoRequeridaMixin
@@ -45,11 +46,38 @@ class ConfiguracaoLocadoraView(PermissaoRequeridaMixin, UpdateView):
         if pix_teste:
             contexto['pix_teste'] = pix_teste
             contexto['pix_teste_qr'] = qr_code_svg(pix_teste)
+        contexto['email_em_console'] = 'console' in settings.EMAIL_BACKEND
         return contexto
 
     def form_valid(self, form):
         messages.success(self.request, 'Configurações financeiras salvas com sucesso.')
         return super().form_valid(form)
+
+
+class EnviarEmailTesteView(PermissaoRequeridaMixin, View):
+    permissao = 'admin_configuracoes'
+
+    def post(self, request):
+        from django.core.validators import validate_email
+        from django.core.exceptions import ValidationError
+        from apps.core.emails import descrever_erro_envio, enviar_email
+
+        destino = (request.POST.get('destino') or '').strip()
+        try:
+            validate_email(destino)
+        except ValidationError:
+            messages.error(request, 'Informe um e-mail válido para o teste.')
+            return redirect('financeiro:configuracao')
+        try:
+            enviar_email(
+                [destino], 'Teste de envio de e-mail', 'teste',
+                {'usuario': request.user.get_full_name() or request.user.username, 'agora': timezone.localtime()},
+            )
+        except Exception as erro:
+            messages.error(request, descrever_erro_envio(erro))
+        else:
+            messages.success(request, f'E-mail de teste enviado para {destino}. Confira a caixa de entrada e o spam.')
+        return redirect('financeiro:configuracao')
 
 
 # ─── Cobrança pública (link enviado ao motorista) ────────────────────────────
@@ -129,7 +157,8 @@ class AgendaCobrancasView(PermissaoRequeridaMixin, View):
         a_contatar = self._a_contatar(request, pendentes, hoje)
         ids_a_contatar = {item['parcela'].pk for item in a_contatar}
         em_atraso_restantes = [p for p in em_atraso if p.pk not in ids_a_contatar]
-
+
+
         return render(request, self.template_name, {
             'avarias_a_cobrar': avarias_a_cobrar,
             'a_contatar': a_contatar,
@@ -571,7 +600,8 @@ class DespesaCreateView(PermissaoRequeridaMixin, View):
                 qs = qs.filter(data_competencia__year=ano_m, data_competencia__month=m)
             except (ValueError, AttributeError):
                 pass
-
+
+
         paginator = Paginator(qs, 30)
         page_obj = paginator.get_page(request.GET.get('page', 1))
 
@@ -828,7 +858,8 @@ class ContasPagarListView(PermissaoRequeridaMixin, View):
 
         if filtro_categoria:
             qs = qs.filter(despesa__categoria=filtro_categoria)
-
+
+
         page_obj = Paginator(qs, 30).get_page(request.GET.get('page'))
         total_listado = qs.aggregate(s=Sum('valor'))['s'] or Decimal('0.00')
 

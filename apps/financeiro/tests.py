@@ -1692,3 +1692,211 @@ class DespesaDeMultaPagaTests(FinanceiroTestBase):
         self.multa.observacoes = 'Quem pagou foi o cliente, direto no órgão.'
         self.multa.save()
         self.assertFalse(DespesaOperacional.objects.filter(multa_origem=self.multa).exists())
+
+
+class ConfiguracaoEmailFormTests(TestCase):
+
+    def dados(self, **extra):
+        dados = {
+            'percentual_multa_atraso': '2.00', 'percentual_juros_diario': '0.0333',
+            'dias_carencia': '0', 'custo_reposicao_combustivel': '0.00',
+            'tolerancia_devolucao_minutos': '60',
+        }
+        dados.update(extra)
+        return dados
+
+    def test_lista_de_emails_e_normalizada_sem_repetir(self):
+        form = ConfiguracaoLocadoraForm(
+            data=self.dados(emails_resumo_diario='Gestor@Gmail.com, socio@gmail.com\ngestor@gmail.com'),
+            instance=ConfiguracaoLocadora.obter(),
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        config = form.save()
+        self.assertEqual(config.lista_emails_resumo, ['gestor@gmail.com', 'socio@gmail.com'])
+
+    def test_email_invalido_na_lista_e_recusado(self):
+        form = ConfiguracaoLocadoraForm(
+            data=self.dados(emails_resumo_diario='gestor@gmail.com\nsem-arroba'),
+            instance=ConfiguracaoLocadora.obter(),
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn('sem-arroba', form.errors['emails_resumo_diario'][0])
+
+    def test_cobranca_por_email_comeca_desligada(self):
+        self.assertFalse(ConfiguracaoLocadora.obter().cobranca_email_ativa)
+
+
+class EmailTesteViewTests(TestCase):
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.client.force_login(User.objects.create_superuser('gestor_email', 'g@teste.com', 'senha123'))
+        config = ConfiguracaoLocadora.obter()
+        config.nome_remetente_email = 'Locadora Silva'
+        config.email_resposta = 'contato@locadora.com'
+        config.save()
+
+    def test_envia_email_com_remetente_resposta_e_versao_html(self):
+        from django.core import mail
+        resposta = self.client.post(reverse('financeiro:email-teste'), {'destino': 'dono@gmail.com'})
+        self.assertRedirects(resposta, reverse('financeiro:configuracao'))
+        self.assertEqual(len(mail.outbox), 1)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, ['dono@gmail.com'])
+        self.assertTrue(email.from_email.startswith('Locadora Silva <'))
+        self.assertEqual(email.reply_to, ['contato@locadora.com'])
+        self.assertIn('funcionando', email.body)
+        self.assertNotIn('<', email.body)
+        self.assertEqual(email.alternatives[0][1], 'text/html')
+
+    def test_destino_invalido_nao_envia(self):
+        from django.core import mail
+        self.client.post(reverse('financeiro:email-teste'), {'destino': 'invalido'})
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_falha_de_login_no_gmail_mostra_mensagem_clara(self):
+        import smtplib
+        with patch('django.core.mail.EmailMultiAlternatives.send',
+                   side_effect=smtplib.SMTPAuthenticationError(535, b'bad')):
+            resposta = self.client.post(reverse('financeiro:email-teste'), {'destino': 'dono@gmail.com'}, follow=True)
+        self.assertContains(resposta, 'senha de app')
+
+    def test_atendente_nao_pode_enviar_teste(self):
+        from django.contrib.auth.models import Group, User
+        from django.core import mail
+        atendente = User.objects.create_user('atendente_email', password='senha123')
+        atendente.groups.add(Group.objects.get_or_create(name='atendente')[0])
+        self.client.force_login(atendente)
+        self.client.post(reverse('financeiro:email-teste'), {'destino': 'dono@gmail.com'})
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_url_absoluta_usa_site_url(self):
+        from django.test import override_settings
+        from apps.core.emails import url_absoluta
+        with override_settings(SITE_URL='https://alugafacil.lopsystem.com.br/'):
+            self.assertEqual(url_absoluta('/cobranca/abc/'), 'https://alugafacil.lopsystem.com.br/cobranca/abc/')
+
+
+class CobrancaPorEmailTests(FinanceiroTestBase):
+
+    def setUp(self):
+        super().setUp()
+        from .cobranca_email import enviar_cobrancas_email
+        self.enviar = enviar_cobrancas_email
+        self.hoje = timezone.localdate()
+        self.cliente.nome = 'Carlos Alberto Souza'
+        self.cliente.email = 'carlos@gmail.com'
+        self.cliente.save()
+        self.config = ConfiguracaoLocadora.obter()
+        self.config.pix_tipo_chave = 'cpf'
+        self.config.pix_chave = '12345678909'
+        self.config.pix_nome_recebedor = 'Aluga Facil'
+        self.config.pix_cidade_recebedor = 'Sao Paulo'
+        self.config.whatsapp_locadora = '(11) 91234-5678'
+        self.config.cobranca_email_ativa = True
+        self.config.save()
+        self.contrato = self.criar_contrato()
+
+    def criar_parcela(self, dias_desde_vencimento, numero=2, **kwargs):
+        return ParcelaContrato.objects.create(
+            contrato=self.contrato, numero=numero, valor=Decimal('700.00'),
+            data_vencimento=self.hoje - timedelta(days=dias_desde_vencimento), **kwargs,
+        )
+
+    def test_desligada_nao_envia_nada(self):
+        from django.core import mail
+        self.config.cobranca_email_ativa = False
+        self.config.save()
+        self.criar_parcela(0)
+        resultado = self.enviar()
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(NotificacaoCobranca.objects.exists())
+        self.assertFalse(resultado['ativa'])
+
+    def test_envia_etapa_do_dia_com_link_absoluto_e_pix(self):
+        from django.core import mail
+        from django.test import override_settings
+        parcela = self.criar_parcela(0)
+        with override_settings(SITE_URL='https://alugafacil.lopsystem.com.br'):
+            resultado = self.enviar()
+        self.assertEqual(len(resultado['enviados']), 1)
+        email = mail.outbox[0]
+        self.assertEqual(email.to, ['carlos@gmail.com'])
+        self.assertIn('vence hoje', email.subject)
+        self.assertIn('ABC1D23', email.subject)
+        self.assertIn('Olá, Carlos!', email.body)
+        self.assertIn('https://alugafacil.lopsystem.com.br/cobranca/', email.body)
+        self.assertIn(parcela.pix_copia_e_cola(self.config), email.body)
+        self.assertIn('5511912345678', email.alternatives[0][0])
+        notificacao = NotificacaoCobranca.objects.get()
+        self.assertEqual((notificacao.canal, notificacao.etapa, notificacao.destino), ('email', 'd0', 'carlos@gmail.com'))
+        self.assertIsNone(notificacao.enviado_por)
+
+    def test_rodar_duas_vezes_no_mesmo_dia_nao_repete(self):
+        from django.core import mail
+        self.criar_parcela(1)
+        self.enviar()
+        self.enviar()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(NotificacaoCobranca.objects.count(), 1)
+
+    def test_whatsapp_ja_enviado_nao_impede_o_email(self):
+        from django.core import mail
+        parcela = self.criar_parcela(3)
+        NotificacaoCobranca.objects.create(parcela=parcela, canal='whatsapp', etapa='d_mais_3', valor=parcela.valor)
+        self.enviar()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_fora_da_regua_paga_ou_contrato_cancelado_nao_recebe(self):
+        from django.core import mail
+        self.criar_parcela(-5)
+        self.criar_parcela(0, numero=3, situacao='pago')
+        cancelado = self.criar_contrato(situacao='cancelado')
+        ParcelaContrato.objects.create(contrato=cancelado, numero=1, valor=Decimal('700.00'), data_vencimento=self.hoje)
+        self.enviar()
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_sem_email_fica_na_lista_e_nao_registra(self):
+        self.cliente.email = ''
+        self.cliente.save()
+        self.criar_parcela(0)
+        resultado = self.enviar()
+        self.assertEqual(len(resultado['sem_email']), 1)
+        self.assertFalse(NotificacaoCobranca.objects.exists())
+
+    def test_falha_no_envio_nao_registra_e_tenta_de_novo(self):
+        import smtplib
+        from django.core import mail
+        self.criar_parcela(0)
+        with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=smtplib.SMTPServerDisconnected('caiu')):
+            resultado = self.enviar()
+        self.assertEqual(len(resultado['falhas']), 1)
+        self.assertFalse(NotificacaoCobranca.objects.exists())
+        self.enviar()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_simulacao_lista_sem_enviar_mesmo_desligada(self):
+        from django.core import mail
+        self.config.cobranca_email_ativa = False
+        self.config.save()
+        self.criar_parcela(0)
+        resultado = self.enviar(simular=True)
+        self.assertEqual(len(resultado['previstos']), 1)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(NotificacaoCobranca.objects.exists())
+
+    def test_comando_simular(self):
+        from io import StringIO
+        from django.core.management import call_command
+        self.criar_parcela(0)
+        saida = StringIO()
+        call_command('enviar_cobrancas_email', '--simular', stdout=saida)
+        self.assertIn('[simulação]', saida.getvalue())
+        self.assertIn('carlos@gmail.com', saida.getvalue())
+
+    def test_mensagem_do_whatsapp_continua_igual(self):
+        parcela = self.criar_parcela(0)
+        texto = NotificacaoCobranca.mensagem(parcela, 'd0', 'https://x/cobranca/t/', 'PIX123')
+        self.assertTrue(texto.startswith('Olá, Carlos! Hoje'))
+        self.assertIn('Pague pelo Pix neste link:\nhttps://x/cobranca/t/', texto)
+        self.assertIn('Ou use o Pix copia e cola:\nPIX123', texto)

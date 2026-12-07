@@ -42,21 +42,15 @@ def marcar_parcelas_despesa_atrasadas():
     ).update(situacao='em_atraso')
 
 
-@shared_task(name='apps.core.tasks.alertar_documentos_vencendo')
-def alertar_documentos_vencendo():
-    """Registra no log documentos de veiculos que vencerao em breve."""
-    import logging
-    logger = logging.getLogger(__name__)
-    from apps.fleet.models import DocumentoVeiculo
-    hoje = timezone.localdate()
-    docs = DocumentoVeiculo.objects.select_related('veiculo').filter(
-        data_validade__isnull=False
-    )
-    for doc in docs:
-        if doc.proximo_vencimento or doc.vencido:
-            status = 'VENCIDO' if doc.vencido else 'VENCENDO'
-            logger.warning(
-                'Documento %s — %s | Veiculo %s | Validade: %s [%s]',
-                doc.get_tipo_display(), doc.numero or '-',
-                doc.veiculo.placa, doc.data_validade, status,
-            )
+@shared_task(name='apps.core.tasks.enviar_resumo_diario')
+def enviar_resumo_diario():
+    from apps.core.resumo_diario import enviar_resumo_diario as enviar
+    resultado = enviar()
+    return {'destinatarios': len(resultado['destinatarios']), 'assunto': resultado['assunto']}
+
+
+@shared_task(name='apps.core.tasks.enviar_cobrancas_email')
+def enviar_cobrancas_email():
+    from apps.financeiro.cobranca_email import enviar_cobrancas_email as enviar
+    resultado = enviar()
+    return {chave: len(valor) for chave, valor in resultado.items() if isinstance(valor, list)}

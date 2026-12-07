@@ -1,0 +1,16 @@
+{% extends 'emails/base.html' %}
+{% block titulo %}Cobrança{% endblock %}
+{% block conteudo %}
+<p style="margin:0 0 16px;">{{ abertura }}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">
+  <tr><td style="background:#0d6efd;border-radius:4px;">
+    <a href="{{ link }}" style="display:inline-block;padding:12px 24px;color:#ffffff;text-decoration:none;font-weight:bold;">Pagar com Pix</a>
+  </td></tr>
+</table>
+{% if pix %}
+<p style="margin:0 0 6px;font-size:13px;color:#6c757d;">Ou copie o código Pix copia e cola:</p>
+<div style="margin:0 0 20px;padding:10px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:4px;font-family:monospace;font-size:12px;word-break:break-all;">{{ pix }}</div>
+{% endif %}
+<p style="margin:0;">Depois de pagar, envie o comprovante respondendo este e-mail{% if whatsapp_locadora %} ou pelo WhatsApp <a href="https://wa.me/{{ whatsapp_locadora }}" style="color:#0d6efd;">+{{ whatsapp_locadora }}</a>{% endif %}. Obrigado!</p>
+{% endblock %}
+{% block rodape %}Se o pagamento já foi feito, desconsidere esta mensagem.{% endblock %}
